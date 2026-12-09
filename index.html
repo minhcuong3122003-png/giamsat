@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="vi" data-lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giám sát máy ép keo NHG</title>
+<meta name="claude:search" content="Trang báo cáo dự án song ngữ Việt – Trung cho lãnh đạo về hệ thống giám sát máy ép keo NHG, chia theo mục: mục đích, ý tưởng (hai phương án, quy trình một đơn), cấu tạo (sơ đồ hệ thống, giắc cô lập), thiết bị, mô phỏng HMI–PLC chạy trên trình duyệt, tiến độ (biểu đồ thời gian, chỗ kẹt), quy trình hoàn thiện (việc làm ngay và việc chờ vật tư), vật tư có ảnh, giá thực và giá tra web, chi phí thực so với dự toán, hiệu quả. Kèm bản việc làm trước với vật tư có sẵn. Dạng báo cáo tiến độ, status report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: status report for leadership, edited to be scanned, bilingual Vietnamese / Chinese
+   IDEA a project route sheet pinned in the planning office: phases as a line, stations as milestones
+   PICTURE the route P1–P4 with milestones M1–M7 and a "đang ở đây" marker, plus 26 material units ticked off
+   COLOUR stone ground, black ink, brick for what blocks, white panels; night #171513
+   TYPE Schibsted Grotesk 700 + Schibsted Grotesk, Noto Sans SC for Chinese
+   LAYOUT finding + ask across the top, route full width, figure row; then goal, idea, progress, blockers, materials */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#efebe5);--mute:light-dark(#5c5750,#a8a198);--rule:light-dark(#cfcac2,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#141210,#efebe5);--soft:light-dark(#f3f1ed,#1d1a18)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+:lang(zh){font-family:"Noto Sans SC","Schibsted Grotesk",system-ui,sans-serif}
+html[data-lang=vi] [lang=zh]{display:none!important}
+html[data-lang=zh] [lang=vi]{display:none!important}
+img{max-width:100%;display:block}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--bg);border-bottom:1px solid var(--rule)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px;color:var(--mute);font-size:14px}
+.lang{display:flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.lang button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lang button:focus-visible{outline:3px solid var(--brick);outline-offset:-3px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;letter-spacing:-.01em;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 10px}
+.lead{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin-bottom:6px}
+.ask{border-left:4px solid var(--brick);padding:4px 0 4px 14px;max-width:70ch;margin-top:14px}
+.ask b{color:var(--brick)}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+/* route */
+.route{margin-top:30px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px 18px 22px}
+.phases{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,5fr) minmax(0,1.3fr);gap:6px}
+.ph{padding:8px 10px;border-radius:4px;font-size:14px;line-height:1.3;background:var(--soft);color:var(--mute)}
+.ph b{display:block;color:var(--ink);font-size:15px}
+.ph.done{background:var(--ink);color:var(--bg)}
+.ph.done b{color:var(--bg)}
+.ph.now{background:color-mix(in srgb,var(--brick) 14%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 2px var(--brick)}
+.track{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,5fr) minmax(0,1.3fr);gap:6px;margin-top:18px}
+.track::before{content:"";position:absolute;left:0;right:0;top:13px;height:4px;background:var(--rule);border-radius:2px}
+.track .fill{position:absolute;left:0;top:13px;height:4px;background:var(--ink);border-radius:2px}
+.st{display:flex;justify-content:space-around;gap:4px}
+.stn{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1 1 0;font-size:13px;line-height:1.25}
+.dot{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);background:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:700;z-index:1}
+.stn.done .dot{background:var(--ink);color:var(--bg)}
+.stn.now .dot{border-color:var(--brick);background:var(--brick);color:#fff}
+.stn.now .dot::after{content:"";position:absolute;top:-6px;width:42px;height:42px;border-radius:50%;border:2px solid var(--brick);animation:p 2s ease-out infinite}
+@keyframes p{from{transform:scale(.8);opacity:1}to{transform:scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.stn.now .dot::after{animation:none}}
+.stn .lb{margin-top:6px;font-weight:600}
+.stn .dt{color:var(--mute)}
+.stn.now .lb{color:var(--brick)}
+.here{margin-top:14px;font-size:15px}
+.here b{color:var(--brick)}
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-top:18px}
+.fg{background:var(--panel);padding:14px 16px}
+.fg .n{font-size:clamp(26px,3vw,34px);font-weight:700;line-height:1.1;white-space:nowrap}
+.fg .n.r{color:var(--brick)}
+.fg .t{font-size:14px;color:var(--mute);line-height:1.35}
+.units{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.units i{width:11px;height:11px;border-radius:2px;background:var(--ink)}
+.units i.s{background:var(--mute)}
+.units i.p{background:transparent;box-shadow:inset 0 0 0 2px var(--brick)}
+/* sections */
+.sec{background:var(--panel);border-bottom:1px solid var(--rule)}
+.sec.alt{background:var(--bg)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:18px}
+.ph-img{border-radius:8px;border:1px solid var(--rule);background:#fff;padding:8px}
+.cap{font-size:13px;color:var(--mute);margin-top:6px}
+ol.crit{padding-left:22px;margin:10px 0 0}
+ol.crit li{margin-bottom:8px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:16px 0 18px}
+.node{position:relative;background:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.35;margin-right:22px}
+.node b{display:block;font-size:15px}
+.node::after{content:"→";position:absolute;right:-19px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mute)}
+.node:last-child{margin-right:0;border-style:dashed}
+.node:last-child::after{display:none}
+.node.k{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul.pts{padding-left:20px;margin:0}
+ul.pts li{margin-bottom:6px}
+.note{background:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;font-size:15px;margin-top:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:14px;border-bottom:2px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--rule);padding:9px 10px;vertical-align:top}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.tag.d{background:var(--ink);color:var(--bg)}
+.tag.n{background:var(--brick);color:#fff}
+.tag.s{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
+.tag.w{box-shadow:inset 0 0 0 1.5px var(--mute);color:var(--mute)}
+.blk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:18px}
+.bk{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.bk.hot{border-color:var(--brick);box-shadow:inset 4px 0 0 var(--brick)}
+.bk .who{font-size:14px;color:var(--mute);margin-top:8px}
+.thumb{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:4px;border:1px solid var(--rule)}
+.vt td:first-child{width:72px}
+.zh{display:block;color:var(--mute);font-size:14px}
+td.num .zh{white-space:normal;min-width:180px}
+a.src{color:var(--mute);font-size:13px;text-decoration:underline;text-underline-offset:2px}
+tfoot td{border-top:2px solid var(--ink);border-bottom:0;padding-top:12px}
+@media(max-width:600px){tfoot tr{display:grid}tfoot td:empty{display:none}tfoot td{border:0;text-align:left}tfoot td::before{content:none}}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.filter button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.filter button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.filter button:focus-visible{outline:3px solid var(--brick)}
+footer{padding:22px max(5vw,16px);font-size:14px;color:var(--mute)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:12px}.node:nth-child(2){margin-right:0}.node:nth-child(2)::after{display:none}}
+@media(max-width:600px){
+.phases,.track{grid-template-columns:minmax(0,1fr)}
+.ph{display:none}.ph.now{display:block}
+.track::before,.track .fill{display:none}
+.st{flex-direction:column;align-items:stretch;gap:10px}
+.stn{flex-direction:row;text-align:left;gap:12px;align-items:center}
+.stn .lb{margin-top:0}
+.st.ext{display:none}
+table{font-size:13px}th,td{padding:6px 4px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:none;max-width:45%}
+.vt td:first-child{width:auto}
+}
+/* system diagram */
+.sys{min-height:340px;margin:18px 0 8px}
+.sys text{font-family:inherit;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-bottom:18px}
+.lgd i{display:inline-block;width:22px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.lgd .k1{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.lgd .k2{background:color-mix(in srgb,var(--brick) 12%,var(--panel));box-shadow:inset 0 0 0 2px var(--brick)}
+.lgd .k3{border:1.5px dashed var(--mute)}
+/* gantt */
+.gantt{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);column-gap:16px;row-gap:4px;margin:18px 0 8px}
+.g-l{font-size:14px;line-height:1.3;align-self:center;padding:4px 0}
+.g-l small{display:block;color:var(--mute);font-size:13px}
+.g-t{position:relative;height:34px;background:linear-gradient(var(--rule),var(--rule)) 0 50%/100% 1px no-repeat}
+.g-t .gap{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 6px);opacity:.7}
+.g-t .bar{position:absolute;top:8px;height:18px;border-radius:3px}
+.bar.wt{background:repeating-linear-gradient(45deg,var(--brick) 0 5px,color-mix(in srgb,var(--brick) 30%,var(--panel)) 5px 10px)}
+.bar.pl{background:var(--panel);box-shadow:inset 0 0 0 2px var(--ink)}
+.g-t .dm{position:absolute;top:50%;width:14px;height:14px;background:var(--ink);transform:translate(-50%,-50%) rotate(45deg)}
+.g-t .ar{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);background:var(--panel);padding-left:6px}
+.g-t .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brick)}
+.g-ax{position:relative;height:40px;font-size:13px;color:var(--mute);border-top:2px solid var(--ink)}
+.g-ax span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap}
+.g-ax span.first{transform:none}
+.g-ax span.last{transform:translateX(-100%)}
+.g-ax span.hot{color:var(--brick);font-weight:700}
+.g-big{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;margin-top:6px}
+.g-big b{font-size:clamp(30px,3.4vw,40px);line-height:1;white-space:nowrap}
+.g-big b.r{color:var(--brick)}
+.g-big span{color:var(--mute);font-size:14px}
+/* cost + pending photos */
+.buy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,44px);margin:20px 0 8px;align-items:start}
+.cost{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:10px 12px;align-items:center;margin-top:10px;font-size:14px}
+.cost .bx{height:22px;background:var(--soft);border-radius:3px;overflow:hidden}
+.cost .bx i{display:block;height:100%;background:var(--brick)}
+.cost .bx i.q{background:var(--ink)}
+.cost .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.cost .v small{display:block;color:var(--mute);font-weight:400}
+.cost .tt{border-top:2px solid var(--ink);padding-top:8px;font-weight:700}
+.pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:10px}
+.pi{background:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:7px;font-size:13px;line-height:1.3;display:flex;flex-direction:column;gap:4px}
+.pi img,.pi .noimg{width:100%;height:64px;object-fit:contain;background:#fff;border-radius:4px}
+.pi .noimg{display:grid;place-items:center;color:#777;font-size:12px}
+.pi b{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--brick)}
+@media(max-width:820px){.buy{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.gantt{grid-template-columns:minmax(0,1fr)}.g-l{padding-bottom:0}.g-ax span.opt{display:none}.cost{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px 8px;font-size:13px}}
+/* sticky section nav */
+.nav{position:sticky;top:0;z-index:30;background:#1c1a18;color:#d6d0c8;border-bottom:1px solid #000}
+.nav-in{max-width:calc(1240px + 2*max(5vw,16px));margin:0 auto;padding:6px max(5vw,16px);display:flex;align-items:center;gap:10px}
+.brand{flex:none;font-weight:700;color:#fff;text-decoration:none;white-space:nowrap;font-size:16px;padding-right:6px}
+.links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;scroll-behavior:smooth}
+.links::-webkit-scrollbar{display:none}
+.links a{flex:none;display:flex;align-items:center;min-height:40px;padding:0 11px;border-radius:7px;color:#d6d0c8;text-decoration:none;font-size:15px;white-space:nowrap}
+.links a:hover{color:#fff;background:#2b2825}
+.links a.on{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #4a453f}
+.links a:focus-visible,.brand:focus-visible{outline:3px solid var(--brick);outline-offset:-3px}
+.nav .lang{border-color:#6b655e;flex:none}
+.nav .lang button{color:#fff;min-height:40px;padding:0 12px;font-size:14px}
+.nav .lang button[aria-pressed=true]{background:#fff;color:#1c1a18}
+@media(max-width:1240px){.brand{display:none}.nav-in{gap:6px}}
+.kick{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brick);margin:0 0 6px}
+:lang(zh) .kick,.kick :lang(zh){letter-spacing:.02em}
+/* purpose */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}
+.kp{background:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.35;color:var(--mute)}
+.kp b{display:block;font-size:17px;color:var(--ink)}
+/* options */
+.pa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
+.pa-c{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;color:var(--mute)}
+.pa-c.on{border:2px solid var(--ink);color:var(--ink)}
+.pa-c h3{margin:10px 0 6px;font-size:19px;color:var(--ink)}
+.pa-c dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0;font-size:14px}
+.pa-c dt{color:var(--mute)}
+.pa-c dd{margin:0;font-weight:600}
+.pa-c.on dd{color:var(--ink)}
+.steps{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;counter-reset:s}
+.steps li{position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px 14px;font-size:14px;line-height:1.4;color:var(--mute)}
+.steps li b{display:block;color:var(--ink);font-size:16px;margin:6px 0 4px}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px}
+.steps li::after{content:"→";position:absolute;right:-17px;top:20px;font-weight:700;color:var(--mute)}
+.steps li:last-child::after{display:none}
+.steps li.hot{border-color:var(--brick);box-shadow:inset 0 3px 0 var(--brick)}
+.ph-img.dark{background:#16181d;padding:0}
+/* structure */
+.pics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+/* devices */
+.dev{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:18px}
+.dv{background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.dv.p{border-color:var(--brick);box-shadow:inset 0 3px 0 var(--brick)}
+.dv.l{border-style:dashed}
+.dv .im{height:120px;background:#fff;display:grid;place-items:center;border-bottom:1px solid var(--rule)}
+.dv .im img{max-height:108px;width:auto;max-width:90%;object-fit:contain}
+.dv .im.no{background:var(--soft);color:var(--mute);font-size:13px}
+.dv .bd{padding:10px 12px 12px;font-size:14px;line-height:1.4;display:flex;flex-direction:column;gap:4px;flex:1}
+.dv .bd b{font-size:15px}
+.dv .bd .c{color:var(--mute);font-size:13px}
+.dv .tag{align-self:flex-start;margin-top:auto}
+/* simulator */
+.sim{margin-top:16px;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#111}
+.sim-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:#1c1a18;color:#d6d0c8;font-size:14px}
+.sim-bar a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:flex;align-items:center}
+.sim iframe{display:block;width:100%;height:min(820px,80vh);border:0;background:#111}
+/* completion flow */
+.flowc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:6px}
+.stg{background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:12px;position:relative}
+.stg h3{font-size:16px;margin:0 0 2px}
+.stg .sub{font-size:13px;color:var(--mute);margin-bottom:10px}
+.stg .cnt{font-size:13px;font-weight:600;margin-bottom:8px}
+.stg .cnt .r{color:var(--brick)}
+.it{display:flex;gap:8px;align-items:flex-start;background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:7px 9px;margin-bottom:6px;font-size:13.5px;line-height:1.35}
+.it code{font:700 12px/1.6 ui-monospace,Consolas,monospace;flex:none;min-width:24px}
+.it small{display:block;color:var(--mute);font-size:12.5px}
+.it.now{box-shadow:inset 4px 0 0 var(--ink)}
+.it.wait{border-color:color-mix(in srgb,var(--brick) 50%,var(--rule));background:color-mix(in srgb,var(--brick) 7%,var(--panel))}
+.it.wait small{color:var(--brick)}
+.it.later{border-style:dashed;color:var(--mute)}
+.lgd .k4{background:var(--panel);box-shadow:inset 4px 0 0 var(--ink),inset 0 0 0 1px var(--rule)}
+.cta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:18px;padding:14px 16px;border:2px solid var(--ink);border-radius:8px;background:var(--panel)}
+.cta b{display:block;font-size:17px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:7px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+/* budget */
+.budget{margin:34px 0 6px}
+.bg-tr{position:relative;height:46px;margin-top:30px}
+.bg-tr .seg{position:absolute;top:10px;height:26px}
+.bg-tr .seg.d{background:var(--ink);border-radius:4px 0 0 4px}
+.bg-tr .seg.p{background:var(--brick);border-radius:0 4px 4px 0}
+.bg-tr .est{position:absolute;top:0;bottom:0;border:2px dashed var(--mute);border-radius:6px}
+.bg-tr .est span{position:absolute;top:-24px;right:0;font-size:13px;color:var(--mute);white-space:nowrap}
+.bg-ax{position:relative;height:24px;border-top:1px solid var(--rule);font-size:12px;color:var(--mute)}
+.bg-ax span{position:absolute;top:4px;transform:translateX(-50%)}
+.bg-k{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:14px}
+.bg-k b{font-variant-numeric:tabular-nums}
+.bg-k i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+/* gains */
+.gain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:18px}
+.gn{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.gn .ic{width:34px;height:34px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;margin-bottom:8px}
+.gn h3{font-size:17px}
+.gn p{font-size:14.5px;color:var(--mute);margin:0}
+.gn .src{display:block;margin-top:8px;font-size:12.5px;color:var(--mute);text-decoration:none}
+@media(max-width:1000px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.steps li:nth-child(3)::after{display:none}.flowc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:820px){.pa{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.three{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr);gap:12px}.steps li::after{content:"↓";right:auto;left:50%;top:auto;bottom:-15px;transform:translateX(-50%);display:block}.steps li:last-child::after{display:none}.flowc{grid-template-columns:minmax(0,1fr)}.pics{grid-template-columns:minmax(0,1fr)}.dev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dv .im{height:96px}.dv .im img{max-height:84px}.sim iframe{height:75vh}}
+@media print{.nav,.sim,.filter{display:none}.sec{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Mục lục / 目录">
+<div class="nav-in">
+  <a class="brand" href="#top"><span lang="vi">Giám sát máy ép keo NHG</span><span lang="zh">NHG 粘合机监控</span></a>
+  <div class="links" id="links">
+    <a href="#muc-dich"><span lang="vi">Mục đích</span><span lang="zh">目的</span></a>
+    <a href="#y-tuong"><span lang="vi">Ý tưởng</span><span lang="zh">思路</span></a>
+    <a href="#cau-tao"><span lang="vi">Cấu tạo</span><span lang="zh">结构</span></a>
+    <a href="#thiet-bi"><span lang="vi">Thiết bị</span><span lang="zh">设备</span></a>
+    <a href="#mo-phong"><span lang="vi">Mô phỏng</span><span lang="zh">仿真</span></a>
+    <a href="#tien-do"><span lang="vi">Tiến độ</span><span lang="zh">进度</span></a>
+    <a href="#hoan-thien"><span lang="vi">Hoàn thiện</span><span lang="zh">完成步骤</span></a>
+    <a href="#vat-tu"><span lang="vi">Vật tư</span><span lang="zh">物料</span></a>
+    <a href="#chi-phi"><span lang="vi">Chi phí</span><span lang="zh">费用</span></a>
+    <a href="#hieu-qua"><span lang="vi">Hiệu quả</span><span lang="zh">效果</span></a>
+  </div>
+  <div class="lang" role="group" aria-label="Ngôn ngữ / 语言">
+    <button type="button" id="b-vi" data-l="vi" aria-pressed="true">VI</button>
+    <button type="button" id="b-zh" data-l="zh" aria-pressed="false">中文</button>
+  </div>
+</div>
+</nav>
+
+<header class="top band" id="top">
+<div class="wrap">
+  <div class="bar"><span><span lang="vi">Báo cáo dự án · cập nhật 09/12/2026</span><span lang="zh">项目报告 · 更新于 2026/12/09</span></span></div>
+  <h1><span lang="vi">Hệ thống giám sát máy ép keo NHG: đã có 23/25 hạng mục vật tư, bắt đầu thử trên bàn và chuẩn bị lắp lên máy</span><span lang="zh">NHG 粘合机监控系统：25 项物料已有 23 项，开始台面测试并准备上机安装</span></h1>
+  <p class="lead"><span lang="vi">Dự án đang ở <b>Phase 3</b>. Chương trình PLC và màn hình HMI đã viết và biên dịch xong. Theo BOM cập nhật 09/12/2026, đã có 23 trên 25 hạng mục vật tư (18 đã lĩnh, 5 có sẵn), gồm cả màn hình HMI, cảm biến áp suất và bộ giắc Degson. Còn thiếu dây điện 0,5 mm² và găng tay cách điện. Phần thử trên bàn, kể cả HMI, làm được ngay.</span><span lang="zh">项目处于<b>第 3 阶段</b>。PLC 程序和 HMI 画面已编写并编译完成。根据 2026/12/09 更新的 BOM，25 项物料已有 23 项（18 项已领用，5 项现有），包括 HMI 触摸屏、压力传感器和 Degson 连接器套件。尚缺 0.5 mm² 电线和绝缘手套。台面测试（含 HMI）可立即进行。</span></p>
+  <p class="ask"><span lang="vi"><b>Cần lãnh đạo:</b> duyệt mua 2 hạng mục còn lại, dây điện 0,5 mm² và găng tay cách điện, cộng <b>183.480 ₫</b> theo giá thực trong BOM. Tổng chi theo giá thực là <b>15,75 triệu ₫</b>, nằm trong dự toán phương án 1 (14,4–21,8 triệu ₫).</span><span lang="zh"><b>需要领导支持：</b>批准采购剩余 2 项：0.5 mm² 电线和绝缘手套，按 BOM 实际价合计 <b>183,480 越南盾</b>。按实际价总支出 <b>1575 万越南盾</b>，在方案 1 预算（1440–2180 万越南盾）范围内。</span></p>
+
+  <div class="route" aria-label="Lộ trình dự án / 项目路线">
+    <div class="phases">
+      <div class="ph done"><b>Phase 1</b><span lang="vi">Đề xuất phương án</span><span lang="zh">方案提出</span></div>
+      <div class="ph done"><b>Phase 2</b><span lang="vi">Tính thiết bị, bản vẽ, vật tư</span><span lang="zh">设备计算、图纸、物料</span></div>
+      <div class="ph now"><b>Phase 3 · <span lang="vi">đang làm</span><span lang="zh">进行中</span></b><span lang="vi">Phát triển hệ thống, thử nghiệm, lắp đặt</span><span lang="zh">系统开发、测试、安装</span></div>
+      <div class="ph"><b>Phase 4</b><span lang="vi">Hoàn thiện, cải tiến</span><span lang="zh">完善、改进</span></div>
+    </div>
+    <div class="track">
+      <span class="fill" id="fill"></span>
+      <div class="st ext"></div><div class="st ext"></div>
+      <div class="st" id="stP3"></div>
+      <div class="st" id="stP4"></div>
+    </div>
+    <p class="here"><span lang="vi"><b>Đang ở M4 – lắp đặt:</b> đã có PLC, module analog, 2 bộ TK4M, bộ cách ly RS485, HMI, cảm biến áp suất, giắc Degson, vỏ tủ; biến tần NZ100 trên máy. Chờ dây điện 0,5 mm² để đấu tủ, găng tay cách điện để làm trên máy.</span><span lang="zh"><b>当前在 M4 – 安装：</b>已有 PLC、模拟量模块、2 台 TK4M、RS485 隔离器、HMI、压力传感器、Degson 连接器、柜体，变频器 NZ100 在机上。等待 0.5 mm² 电线用于柜内接线、绝缘手套用于机上作业。</span></p>
+  </div>
+
+  <div class="figs">
+    <div class="fg"><div class="n">3 / 7</div><div class="t"><span lang="vi">mốc đã xong (M1–M3)</span><span lang="zh">已完成里程碑 (M1–M3)</span></div></div>
+    <div class="fg"><div class="n r">2 / 25</div><div class="t"><span lang="vi">hạng mục vật tư còn chờ mua</span><span lang="zh">项物料待采购</span></div><div class="units" id="units" aria-hidden="true"></div></div>
+    <div class="fg"><div class="n" id="figNow">10</div><div class="t"><span lang="vi">bước kiểm (giai đoạn A, B, C) làm được ngay với vật tư đã có</span><span lang="zh">个检查步骤（A、B、C 阶段）用现有物料即可进行</span></div></div>
+    <div class="fg"><div class="n">0</div><div class="t"><span lang="vi">lỗi biên dịch PLC (1.987 bước, bản S17)</span><span lang="zh">PLC 编译错误（1987 步，S17 版）</span></div></div>
+    <div class="fg"><div class="n r" id="figPend">183.480 ₫</div><div class="t"><span lang="vi">cần chi cho 2 hạng mục chờ mua (giá thực theo BOM, chưa gồm phí giao hàng)</span><span lang="zh">2 项待采购物料所需金额（BOM 实际价，不含运费）</span></div></div>
+  </div>
+</div>
+</header>
+
+<section class="sec band" id="muc-dich">
+<div class="wrap">
+  <p class="kick"><span lang="vi">01 · Mục đích</span><span lang="zh">01 · 目的</span></p>
+  <h2><span lang="vi">Theo dõi nhiệt độ, tốc độ, áp suất theo từng đơn hàng mà không can thiệp vào máy</span><span lang="zh">按订单监控温度、速度、压力，且不干预机器</span></h2>
+  <div class="two">
+    <div>
+      <p><span lang="vi">Giám sát thời gian thực 3 thông số vận hành của máy ép keo NHG (Phase 1: 01 máy), tự ghi lịch sử mọi thay đổi do người vận hành và đẩy dữ liệu về Web Server. Hệ thống chỉ đọc, không ghi đè, hoạt động độc lập: máy vẫn chạy bình thường kể cả khi hệ thống lỗi hoặc mất điện.</span><span lang="zh">实时监控 NHG 粘合机的 3 个运行参数（第一期：1 台机），自动记录操作人员的每次更改，并将数据上传至 Web 服务器。系统只读、不覆盖写入、独立运行：即使系统故障或断电，机器仍正常运转。</span></p>
+      <div class="three">
+        <div class="kp"><b><span lang="vi">Nhiệt độ</span><span lang="zh">温度</span></b><span lang="vi">2 bộ TK4M: tấm ép trên, dưới</span><span lang="zh">2 台 TK4M：上、下压板</span></div>
+        <div class="kp"><b><span lang="vi">Tốc độ</span><span lang="zh">速度</span></b><span lang="vi">đọc từ biến tần NZ100</span><span lang="zh">从变频器 NZ100 读取</span></div>
+        <div class="kp"><b><span lang="vi">Áp suất</span><span lang="zh">压力</span></b><span lang="vi">cảm biến 0–10 bar, 4–20 mA</span><span lang="zh">传感器 0–10 bar，4–20 mA</span></div>
+      </div>
+      <h3><span lang="vi">Hai nguyên tắc khi triển khai</span><span lang="zh">实施的两项原则</span></h3>
+      <ul class="pts">
+        <li><span lang="vi">Không ảnh hưởng tiến độ sản xuất.</span><span lang="zh">不影响生产进度。</span></li>
+        <li><span lang="vi">Không can thiệp vào hệ thống máy: chỉ đọc, nối qua giắc rút được.</span><span lang="zh">不干预机器系统：只读，经可拔插连接器连接。</span></li>
+      </ul>
+      <h3 style="margin-top:14px"><span lang="vi">Tiêu chí nghiệm thu</span><span lang="zh">验收标准</span></h3>
+      <ol class="crit">
+        <li><span lang="vi">3 thông số đọc chính xác, HMI hiển thị đúng giá trị thực tế.</span><span lang="zh">3 个参数读取准确，HMI 显示与实际值一致。</span></li>
+        <li><span lang="vi">Mọi thay đổi thao tác hoặc sai lệch được ghi đủ: người thực hiện, thời điểm, giá trị cũ / mới.</span><span lang="zh">所有操作更改或偏差均完整记录：操作人、时间、旧值 / 新值。</span></li>
+        <li><span lang="vi">Dữ liệu về được Web Server; khi đứt kết nối chỉ ghi sự kiện "MẤT KẾT NỐI", máy vẫn chạy.</span><span lang="zh">数据能传到 Web 服务器；断线时只记录"连接中断"事件，机器照常运行。</span></li>
+      </ol>
+    </div>
+    <figure style="margin:0">
+      <img class="ph-img" src="img/may-ep-keo.png" alt="Máy ép keo NHG">
+      <figcaption class="cap"><span lang="vi">Máy ép keo NHG (ảnh minh họa trong báo cáo dự án)</span><span lang="zh">NHG 粘合机（项目报告中的示意图）</span></figcaption>
+    </figure>
+  </div>
+</div>
+</section>
+
+<section class="sec alt band" id="y-tuong">
+<div class="wrap">
+  <p class="kick"><span lang="vi">02 · Ý tưởng</span><span lang="zh">02 · 思路</span></p>
+  <h2><span lang="vi">Chọn phương án 1: người vận hành khai đơn trên HMI, hệ thống đối chiếu và ghi lại</span><span lang="zh">选定方案 1：操作员在 HMI 上登记订单，系统比对并记录</span></h2>
+  <p class="mute small"><span lang="vi">Phase 1 (29/10/2026) đề xuất 2 phương án; phương án 1 được chọn để triển khai ở Phase 2. Nguồn: báo cáo HE_THONG_GIAMSAT.docx.</span><span lang="zh">第 1 阶段（2026/10/29）提出 2 个方案；第 2 阶段选定方案 1 实施。来源：HE_THONG_GIAMSAT.docx 报告。</span></p>
+  <div class="pa">
+    <div class="pa-c on">
+      <span class="tag d"><span lang="vi">Đã chọn</span><span lang="zh">已选定</span></span>
+      <h3><span lang="vi">Phương án 1 · Giám sát chủ động</span><span lang="zh">方案 1 · 主动监控</span></h3>
+      <p><span lang="vi">Khai đơn tại máy trên HMI; hệ thống so thông số máy với đơn suốt quá trình chạy, ghi lịch sử mọi thay đổi và gửi về Web Server.</span><span lang="zh">在机台 HMI 上登记订单；运行全程比对机器参数与订单，记录所有更改并上传 Web 服务器。</span></p>
+      <dl><dt><span lang="vi">Dự toán thiết bị chính</span><span lang="zh">主要设备预算</span></dt><dd>14,4–21,8 <span lang="vi">triệu ₫</span><span lang="zh">百万越南盾</span></dd>
+      <dt><span lang="vi">Lợi ích chính</span><span lang="zh">主要好处</span></dt><dd><span lang="vi">Giảm lỗi cài đặt, chuẩn hóa quy trình</span><span lang="zh">减少设定错误，规范流程</span></dd>
+      <dt><span lang="vi">Mở rộng</span><span lang="zh">扩展性</span></dt><dd><span lang="vi">Rất tốt</span><span lang="zh">很好</span></dd></dl>
+    </div>
+    <div class="pa-c">
+      <span class="tag w"><span lang="vi">Không chọn</span><span lang="zh">未选</span></span>
+      <h3><span lang="vi">Phương án 2 · Ghi nhận thay đổi</span><span lang="zh">方案 2 · 记录变化</span></h3>
+      <p><span lang="vi">Giữ cách chỉnh máy hiện tại; chỉ gửi dữ liệu về Web Server khi phát hiện thông số thay đổi. Không cần HMI, PLC.</span><span lang="zh">保持现有调机方式；仅在检测到参数变化时上传 Web 服务器。不需要 HMI、PLC。</span></p>
+      <dl><dt><span lang="vi">Dự toán thiết bị chính</span><span lang="zh">主要设备预算</span></dt><dd>4,4–7,8 <span lang="vi">triệu ₫</span><span lang="zh">百万越南盾</span></dd>
+      <dt><span lang="vi">Lợi ích chính</span><span lang="zh">主要好处</span></dt><dd><span lang="vi">Minh bạch thay đổi, truy xuất lịch sử</span><span lang="zh">变更透明，可追溯历史</span></dd>
+      <dt><span lang="vi">Mở rộng</span><span lang="zh">扩展性</span></dt><dd><span lang="vi">Đáp ứng</span><span lang="zh">满足</span></dd></dl>
+    </div>
+  </div>
+  <h3 style="margin-top:26px"><span lang="vi">Quy trình một đơn hàng trên máy</span><span lang="zh">一个订单在机台上的流程</span></h3>
+  <ol class="steps" id="steps"></ol>
+  <div class="two" style="margin-top:20px">
+    <figure style="margin:0">
+      <img class="ph-img dark" src="img/hmi-tao-don.jpg" alt="Màn hình tạo đơn trên HMI">
+      <figcaption class="cap"><span lang="vi">Màn hình tạo đơn đã dựng trên HMI (ảnh trong báo cáo dự án)</span><span lang="zh">HMI 上已制作的建单画面（项目报告中的截图）</span></figcaption>
+    </figure>
+    <div>
+      <div class="note" style="margin-top:0"><span lang="vi"><b>Đã chỉnh so với đề xuất ban đầu (26–27/11):</b> bỏ bộ điều áp điện–khí và việc ghi xuống biến tần; bỏ "mở quyền chạy" (relay K1/K2); bỏ ô số lượng. Hệ thống chỉ đọc, ít can thiệp vào điện máy hơn.</span><span lang="zh"><b>与最初方案相比的调整（11/26–27）：</b>取消电气比例调压阀和对变频器的写入；取消"授权运行"（继电器 K1/K2）；取消数量栏。系统只读，对机器电气的干预更少。</span></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="sec band" id="cau-tao">
+<div class="wrap">
+  <p class="kick"><span lang="vi">03 · Cấu tạo</span><span lang="zh">03 · 结构</span></p>
+  <h2><span lang="vi">Tủ giám sát riêng đặt cạnh máy, nối với máy qua giắc rút được</span><span lang="zh">独立监控柜放在机旁，经可拔插连接器与机器连接</span></h2>
+  <div class="fig sys" id="sys" role="img" aria-label="Sơ đồ hệ thống / 系统图"></div>
+  <div class="lgd"><span><i class="k1"></i><span lang="vi">Đã có</span><span lang="zh">已有</span></span><span><i class="k3"></i><span lang="vi">Làm sau cùng</span><span lang="zh">最后实施</span></span><span><span lang="vi">Nguồn: TONG_QUAN_DU_AN.md mục 2</span><span lang="zh">来源：TONG_QUAN_DU_AN.md 第 2 节</span></span></div>
+  <div class="two">
+    <div>
+      <ul class="pts">
+        <li><span lang="vi"><b>Tủ giám sát mới</b> (vỏ 600 × 500 × 210 mm): PLC, module analog, hub RS485 cách ly, nguồn 24 VDC và HMI.</span><span lang="zh"><b>新监控柜</b>（外壳 600 × 500 × 210 mm）：PLC、模拟量模块、RS485 隔离集线器、24 VDC 电源和 HMI。</span></li>
+        <li><span lang="vi"><b>Trên máy:</b> 2 bộ TK4M thay 2 đồng hồ nhiệt XMTE đang có; biến tần NZ100 giữ nguyên, chỉ nối thêm đường RS485; cảm biến áp lắp trên đường khí cấp xi lanh ép.</span><span lang="zh"><b>机上：</b>2 台 TK4M 替换现有 2 台 XMTE 温控表；变频器 NZ100 保持不变，只加接 RS485 线；压力传感器装在压紧气缸的供气管路上。</span></li>
+        <li><span lang="vi"><b>Giắc Degson DD-015</b> nối tín hiệu giữa máy và tủ. Rút giắc thì máy chạy như trước; điều này được kiểm ở mốc M6.</span><span lang="zh"><b>Degson DD-015 连接器</b>连接机器与监控柜的信号。拔下连接器机器照常运行；此项在 M6 里程碑验证。</span></li>
+        <li><span lang="vi">PLC đọc 2 TK4M và NZ100 qua RS485 (Modbus RTU), đọc áp suất qua 4–20 mA. Không có lệnh ghi nào xuống các thiết bị này.</span><span lang="zh">PLC 经 RS485（Modbus RTU）读取 2 台 TK4M 和 NZ100，经 4–20 mA 读取压力。对这些设备没有任何写入指令。</span></li>
+      </ul>
+    </div>
+    <div class="pics">
+      <figure style="margin:0"><img class="ph-img" src="img/giac-cong-nghiep.png" alt="Giắc kết nối công nghiệp"><figcaption class="cap"><span lang="vi">Cụm giắc kết nối công nghiệp (ảnh minh họa)</span><span lang="zh">工业连接器（示意图）</span></figcaption></figure>
+      <figure style="margin:0"><img class="ph-img" src="img/vi-tri-lap.jpg" alt="Vị trí lắp giắc trên máy"><figcaption class="cap"><span lang="vi">Vị trí lắp giắc và tủ (khung cam, ảnh trong báo cáo)</span><span lang="zh">连接器和柜体安装位置（橙框，报告中的照片）</span></figcaption></figure>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="sec alt band" id="thiet-bi">
+<div class="wrap">
+  <p class="kick"><span lang="vi">04 · Thiết bị</span><span lang="zh">04 · 设备</span></p>
+  <h2><span lang="vi">10 thiết bị chính: 9 đã có, gateway làm sau cùng</span><span lang="zh">10 台主要设备：9 台已有，网关最后实施</span></h2>
+  <div class="dev" id="dev"></div>
+</div>
+</section>
+
+<section class="sec band" id="mo-phong">
+<div class="wrap">
+  <p class="kick"><span lang="vi">05 · Mô phỏng</span><span lang="zh">05 · 仿真</span></p>
+  <h2><span lang="vi">Chạy thử chương trình ngay trên trình duyệt, trước khi có thiết bị</span><span lang="zh">在设备到位前，直接在浏览器中试运行程序</span></h2>
+  <div class="two sim-t">
+    <p><span lang="vi">PLC ảo chạy đúng danh sách lệnh trong chương trình PLC (bản sửa 05/12/2026); màn hình HMI theo thiết kế; TK4M, NZ100 và cảm biến áp là thiết bị ảo. Bấm <b>TẠO ĐƠN</b>, chỉnh nhiệt độ, tốc độ, áp suất, rút dây RS485 để xem hệ thống báo đèn và ghi lịch sử.</span><span lang="zh">虚拟 PLC 按 PLC 程序指令表（2026/12/05 修订版）运行；HMI 画面按设计；TK4M、NZ100 和压力传感器为虚拟设备。点击<b>建单</b>，调整温度、速度、压力，拔下 RS485 线，即可查看系统亮灯和记录历史。</span></p>
+    <p class="note" style="margin-top:0"><span lang="vi"><b>Chỉ để tập thao tác và thử logic</b>, không dùng để nghiệm thu. Thanh ghi TK4M, NZ100 trong mô phỏng là giả định, chưa xác minh trên thiết bị thật.</span><span lang="zh"><b>仅用于操作练习和逻辑测试</b>，不用于验收。仿真中的 TK4M、NZ100 寄存器为假设，尚未在实机上确认。</span></p>
+  </div>
+  <div class="sim">
+    <div class="sim-bar"><span><span lang="vi">Mô phỏng HMI–PLC</span><span lang="zh">HMI–PLC 仿真</span></span><a href="mo-phong.html" target="_blank" rel="noopener"><span lang="vi">Mở toàn màn hình ↗</span><span lang="zh">全屏打开 ↗</span></a></div>
+    <iframe id="simf" title="Mô phỏng HMI–PLC" loading="lazy"></iframe>
+  </div>
+</div>
+</section>
+
+<section class="sec alt band" id="tien-do">
+<div class="wrap">
+  <p class="kick"><span lang="vi">06 · Tiến độ</span><span lang="zh">06 · 进度</span></p>
+  <h2><span lang="vi">Phần mềm xong từ 18/11; vật tư đã gần đủ, còn dây điện và găng tay; đủ thì 7 ngày là chạy thử toàn hệ thống</span><span lang="zh">软件已于 11/18 完成；物料基本到齐，尚缺电线和手套；到齐后 7 天即可整机试运行</span></h2>
+  <p class="mute small"><span lang="vi">T = ngày đủ vật tư (còn dây điện 0,5 mm², găng tay cách điện; chưa xác định). Mốc M4–M6 tính từ T.</span><span lang="zh">T = 物料到齐日期（尚缺 0.5 mm² 电线、绝缘手套；未确定）。M4–M6 从 T 开始计算。</span></p>
+  <div class="g-big"><div><b>3 / 7</b> <span lang="vi">mốc xong</span><span lang="zh">里程碑完成</span></div><div><b class="r">21</b> <span lang="vi">ngày chờ vật tư (18/11 → 09/12)</span><span lang="zh">天等待物料（11/18 → 12/09）</span></div><div><b>T + 7</b> <span lang="vi">ngày: chạy thử toàn hệ thống</span><span lang="zh">天：整机试运行</span></div></div>
+  <div class="gantt" id="gantt"></div>
+  <div class="scroll"><table class="stack" id="tbM"><thead><tr><th><span lang="vi">Mốc</span><span lang="zh">里程碑</span></th><th><span lang="vi">Nội dung</span><span lang="zh">内容</span></th><th><span lang="vi">Đích</span><span lang="zh">目标日期</span></th><th><span lang="vi">Trạng thái</span><span lang="zh">状态</span></th></tr></thead><tbody></tbody></table></div>
+  <h3 style="margin-top:28px"><span lang="vi">Kẹt ở đâu: còn 2 hạng mục vật tư chưa mua</span><span lang="zh">卡在哪里：还有 2 项物料未采购</span></h3>
+  <div class="blk" id="blk"></div>
+</div>
+</section>
+
+<section class="sec band" id="hoan-thien">
+<div class="wrap">
+  <p class="kick"><span lang="vi">07 · Quy trình hoàn thiện</span><span lang="zh">07 · 完成步骤</span></p>
+  <h2><span lang="vi">Còn 3 giai đoạn tới khi chạy thật; thử trên bàn, kể cả HMI, làm được ngay</span><span lang="zh">距离实机运行还有 3 个阶段；台面测试（含 HMI）可立即进行</span></h2>
+  <div class="lgd" style="margin-top:12px"><span><i class="k4"></i><span lang="vi">Làm được ngay với vật tư đã có</span><span lang="zh">现有物料即可进行</span></span><span><i class="k2"></i><span lang="vi">Chờ vật tư</span><span lang="zh">等待物料</span></span><span><i class="k3"></i><span lang="vi">Làm sau cùng</span><span lang="zh">最后实施</span></span></div>
+  <div class="flowc" id="flowc"></div>
+  <div class="cta">
+    <div><b><span lang="vi">Bản việc làm trước</span><span lang="zh">先行工作清单</span></b><span class="mute small"><span lang="vi">Từng bước làm, tiêu chí "đạt khi", cột ghi kết quả; in ra dùng tại xưởng.</span><span lang="zh">逐步操作、"合格标准"、结果记录栏；可打印在车间使用。</span></span></div>
+    <a class="btn" href="lam-truoc.html" target="_blank" rel="noopener"><span lang="vi">Mở bản việc làm trước ↗</span><span lang="zh">打开先行工作清单 ↗</span></a>
+  </div>
+  <p class="mute small" style="margin-top:10px"><span lang="vi">Nguồn: HUONG_DAN_KIEM_TRA_THIET_BI.md (giai đoạn A, B, C), VIEC_TRIEN_KHAI_VAT_TU_CO_SAN.md, trạng thái vật tư theo BOM.xlsx (09/12/2026).</span><span lang="zh">来源：HUONG_DAN_KIEM_TRA_THIET_BI.md（A、B、C 阶段），VIEC_TRIEN_KHAI_VAT_TU_CO_SAN.md，物料状态按 BOM.xlsx（2026/12/09）。</span></p>
+</div>
+</section>
+
+<section class="sec alt band" id="vat-tu">
+<div class="wrap">
+  <p class="kick"><span lang="vi">08 · Vật tư</span><span lang="zh">08 · 物料</span></p>
+  <h2><span lang="vi">25 hạng mục: 18 đã lĩnh, 5 có sẵn, 2 chờ mua</span><span lang="zh">25 项：18 项已领用，5 项现有，2 项待采购</span></h2>
+  <p class="mute small"><span lang="vi">Theo BOM.xlsx chủ dự án cập nhật 09/12/2026: trạng thái và cột Giá Thực (tiền cả dòng). Hai loại cầu đấu cũ (cầu đấu khối 20 cái, KenBox PT2.5 15 cái) gộp thành cầu đấu 2 tầng 30 cái. Dây điện đổi 0,75 → 0,5 mm²: vẫn nằm trong dải 22–16 AWG của mạch 24 VDC và đúng AWG20 của mạch 220 V cấp TK4M (MACHDIEN/CHON_DAY.md).</span><span lang="zh">依据项目负责人 2026/12/09 更新的 BOM.xlsx：状态和“实际价”栏（整行金额）。原两种端子（端子排 20 个、KenBox PT2.5 15 个）合并为二层接线端子 30 个。电线由 0.75 改为 0.5 mm²：仍在 24 VDC 回路 22–16 AWG 范围内，且符合 TK4M 220 V 回路的 AWG20（MACHDIEN/CHON_DAY.md）。</span></p>
+  <h3 style="margin-top:16px"><span lang="vi">2 món còn cần mua (giá thực)</span><span lang="zh">还需采购 2 项（实际价）</span></h3>
+  <div class="pend" id="pend"></div>
+  <div class="filter" role="group" aria-label="Lọc / 筛选">
+    <button type="button" id="f-all" data-f="all" aria-pressed="true"><span lang="vi">Tất cả (25)</span><span lang="zh">全部 (25)</span></button>
+    <button type="button" id="f-p" data-f="p" aria-pressed="false"><span lang="vi">Chờ mua (2)</span><span lang="zh">待采购 (2)</span></button>
+    <button type="button" id="f-s" data-f="s" aria-pressed="false"><span lang="vi">Có sẵn (5)</span><span lang="zh">现有 (5)</span></button>
+    <button type="button" id="f-d" data-f="d" aria-pressed="false"><span lang="vi">Đã lĩnh (18)</span><span lang="zh">已领用 (18)</span></button>
+  </div>
+  <div class="scroll"><table class="stack vt" id="tbV"><thead><tr><th><span lang="vi">Ảnh</span><span lang="zh">图片</span></th><th><span lang="vi">Vật tư / thiết bị</span><span lang="zh">物料 / 设备</span></th><th><span lang="vi">Mã / quy cách</span><span lang="zh">型号 / 规格</span></th><th><span lang="vi">SL</span><span lang="zh">数量</span></th><th><span lang="vi">Đơn giá tra web</span><span lang="zh">网上参考单价</span></th><th><span lang="vi">Giá thực (cả dòng)</span><span lang="zh">实际金额（整行）</span></th><th><span lang="vi">Trạng thái</span><span lang="zh">状态</span></th></tr></thead><tbody></tbody><tfoot id="tfV"></tfoot></table></div>
+</div>
+</section>
+
+<section class="sec band" id="chi-phi">
+<div class="wrap">
+  <p class="kick"><span lang="vi">09 · Chi phí</span><span lang="zh">09 · 费用</span></p>
+  <h2><span lang="vi">Theo giá thực: 15,75 triệu ₫, nằm trong dự toán 14,4–21,8 triệu ₫ của phương án 1</span><span lang="zh">按实际价：1575 万越南盾，在方案 1 预算 1440–2180 万越南盾范围内</span></h2>
+  <div class="budget" id="budget"></div>
+  <div class="buy">
+    <div>
+      <h3><span lang="vi">15,75 triệu ₫ theo giá thực: PLC và module analog chiếm 45%</span><span lang="zh">实际价合计 1575 万越南盾：PLC 和模拟量模块占 45%</span></h3>
+      <div class="cost" id="cost"></div>
+    </div>
+    <div class="note" style="margin-top:0">
+      <p><span lang="vi"><b>Cách tính giá.</b> Chi phí lấy cột <b>Giá Thực</b> trong BOM.xlsx: tiền cả dòng, chủ dự án nhập 09/12/2026. Cột đơn giá là giá tra trên web ngày 05/12/2026, chỉ để đối chiếu; nếu mua theo giá web thì cộng 19.415.050 ₫. Hàng có sẵn có giá thực 834.000 ₫, không tính vào chi.</span><span lang="zh"><b>计价方式。</b>费用取 BOM.xlsx 中“实际价”栏：整行金额，项目负责人 2026/12/09 填写。单价栏为 2026/12/05 网上查询价，仅供对照；按网上价合计 19,415,050 越南盾。现有物料实际价 834,000 越南盾，不计入支出。</span></p>
+      <p><span lang="vi">Giá tra web của bộ giắc Degson: giá TME (USD, chưa VAT, chưa phí gửi) × tỷ giá bán Vietcombank 26.280 ₫/USD ngày 05/12/2026.</span><span lang="zh">Degson 连接器套件的网上参考价：TME 价格（美元，不含税和运费）× 越南外贸银行 2026/12/05 卖出汇率 26,280 越南盾/美元。</span></p>
+      <p style="margin:0"><span lang="vi">Relay, nguồn, CB, quạt, công tắc xoay: có sẵn, không tính tiền. Dự toán 14,4–21,8 triệu ₫ là của báo cáo Phase 1, không phải báo giá.</span><span lang="zh">继电器、电源、断路器、风扇、旋转开关：现有，不计费用。1440–2180 万越南盾预算出自第 1 阶段报告，并非正式报价。</span></p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="sec alt band" id="hieu-qua">
+<div class="wrap">
+  <p class="kick"><span lang="vi">10 · Hiệu quả</span><span lang="zh">10 · 效果</span></p>
+  <h2><span lang="vi">Khi hoàn thiện: mỗi đơn có thông số chuẩn, mọi thay đổi đều có tên người và thời điểm</span><span lang="zh">完成后：每个订单都有标准参数，每次更改都有操作人和时间</span></h2>
+  <div class="gain" id="gain"></div>
+  <p class="note"><span lang="vi"><b>Chưa có số đo hiệu quả.</b> Mức giảm lỗi cài đặt, số lần sai lệch mỗi ca… chỉ đo được sau khi hệ thống chạy thật trên máy (sau M6). Trang này sẽ cập nhật khi có số liệu.</span><span lang="zh"><b>尚无效果数据。</b>设定错误减少幅度、每班偏差次数等，只有系统在机上实际运行后（M6 之后）才能测得。届时本页将更新。</span></p>
+</div>
+</section>
+
+<footer><div class="wrap"><span lang="vi">Nguồn: báo cáo dự án HE_THONG_GIAMSAT.docx (Phase 1–2), danh sách thu mua tiếng Trung (05/12/2026), BOM.xlsx (giá thực, 09/12/2026), bảng tiến độ TIEN_DO.md, hướng dẫn kiểm tra HUONG_DAN_KIEM_TRA_THIET_BI.md của dự án. Người thực hiện: Mã Minh Quốc Cường, Sinh quản.</span><span lang="zh">来源：项目报告 HE_THONG_GIAMSAT.docx（第 1–2 阶段）、中文采购清单（2026/12/05）、BOM.xlsx（实际价，2026/12/09）、项目进度表 TIEN_DO.md、检查指南 HUONG_DAN_KIEM_TRA_THIET_BI.md。负责人：Mã Minh Quốc Cường，生产管理。</span></div></footer>
+
+<script>
+{
+const T=(vi,zh)=>`<span lang="vi">${vi}</span><span lang="zh">${zh}</span>`;
+const label=()=>{const l=document.documentElement.dataset.lang||"vi";for(const c of document.querySelectorAll(".stack td")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest("table").rows[0].cells[i];const s=h&&(h.querySelector(`[lang=${l}]`)||h);c.dataset.l=s?s.textContent.trim():""}};
+const MS=[
+ {id:"M1",s:"done",vi:"Chuẩn hóa tài liệu, sửa chương trình",zh:"规范文件、修改程序",dvi:"11/11",dzh:"11/11",ph:3},
+ {id:"M2",s:"done",vi:"Nhập chương trình PLC (ISPSoft)",zh:"PLC 程序录入（ISPSoft）",dvi:"14/11",dzh:"11/14",ph:3},
+ {id:"M3",s:"done",vi:"Dựng màn hình HMI (SKTOOL)",zh:"HMI 画面制作（SKTOOL）",dvi:"18/11",dzh:"11/18",ph:3},
+ {id:"M4",s:"now",vi:"Cài đặt thiết bị, đấu nối",zh:"设备设置、接线",dvi:"T + 2 ngày",dzh:"T + 2 天",ph:3},
+ {id:"M5",s:"wait",vi:"Thử truyền thông từng trạm",zh:"逐站通信测试",dvi:"T + 4 ngày",dzh:"T + 4 天",ph:3},
+ {id:"M6",s:"wait",vi:"Chạy thử toàn hệ thống trên máy",zh:"整机系统试运行",dvi:"T + 7 ngày",dzh:"T + 7 天",ph:3},
+ {id:"M7",s:"wait",vi:"Web Server + gateway",zh:"Web 服务器 + 网关",dvi:"sau M6",dzh:"M6 之后",ph:4}
+];
+const MSD={
+ M1:T("Xong 11/11","11/11 完成"),
+ M2:T("Xong 14/11. Bản S17: 0 lỗi, 1.987 bước","11/14 完成。S17 版：0 错误，1987 步"),
+ M3:T("Xong 18/11. Nay 10 màn","11/18 完成。现有 10 个画面"),
+ M4:T("Một phần: thiết bị chính đã có; chờ dây điện 0,5 mm², găng tay","部分完成：主要设备已到；等待 0.5 mm² 电线、绝缘手套"),
+ M5:T("Chờ M4. Cáp USB–RS485 đã có","等待 M4。USB–RS485 转换线已到"),
+ M6:T("Chờ M4, M5. Kiểm: rút giắc thì máy vẫn chạy","等待 M4、M5。验证：拔下连接器机器仍运行"),
+ M7:T("Chưa bắt đầu, làm sau khi PLC + HMI chạy trên máy","未开始，待 PLC + HMI 上机运行后实施")
+};
+const stn=m=>`<div class="stn ${m.s}"><span class="dot">${m.id.slice(1)}</span><span class="lb">${m.id} ${T(m.vi,m.zh)}</span><span class="dt">${T(m.dvi,m.dzh)}</span></div>`;
+document.getElementById("stP3").innerHTML=MS.filter(m=>m.ph===3).map(stn).join("");
+document.getElementById("stP4").innerHTML=MS.filter(m=>m.ph===4).map(stn).join("");
+const tag={done:T("Xong","完成"),now:T("Đang làm","进行中"),wait:T("Chờ","等待")};
+const cls={done:"d",now:"n",wait:"w"};
+document.querySelector("#tbM tbody").innerHTML=MS.map(m=>`<tr><td><b>${m.id}</b></td><td>${T(m.vi,m.zh)}<span class="zh">${MSD[m.id]}</span></td><td style="white-space:nowrap">${T(m.dvi,m.dzh)}</td><td><span class="tag ${cls[m.s]}">${tag[m.s]}</span></td></tr>`).join("");
+
+const BK=[
+ {hot:1,vi:"Còn 2 hạng mục vật tư chưa mua",zh:"还有 2 项物料未采购",dvi:"Dây điện 0,5 mm² (50 m) để đấu tủ giám sát; găng tay cách điện (3 đôi) để làm trên máy. Chặn bước lắp lên máy (C1) và M4–M6. Phần thử trên bàn, kể cả HMI, không bị chặn.",dzh:"0.5 mm² 电线（50 米）用于监控柜接线；绝缘手套（3 双）用于机上作业。影响上机安装（C1）及 M4–M6。台面测试（含 HMI）不受影响。",wvi:"Cần: duyệt mua 183.480 ₫",wzh:"需要：批准采购 183,480 越南盾"},
+ {hot:0,vi:"Thanh ghi biến tần NZ100 chưa xác minh",zh:"变频器 NZ100 寄存器未确认",dvi:"Tài liệu biến tần không có bảng thanh ghi Modbus; phải đo thử bằng máy tính qua cáp USB–RS485 (đã có). Lưu ý: cáp đang có là PL2303HX, còn đề xuất kỹ thuật là loại cách ly.",dzh:"变频器手册没有 Modbus 寄存器表，需用电脑经 USB–RS485 转换线（已到）实测。注意：现有转换线为 PL2303HX，而技术建议为隔离型。",wvi:"Làm được ngay",wzh:"可立即进行"},
+ {hot:0,vi:"Kiểm trên máy trước khi lắp",zh:"安装前需在机上检查",dvi:"Tải mà ngõ ra bộ XMTE đang đóng cắt (TK4M chịu tối đa 250 VAC 3 A) và máy có bộ cắt quá nhiệt độc lập không; vị trí lắp cảm biến áp suất so với van điện từ.",dzh:"XMTE 输出所切换的负载（TK4M 最大 250 VAC 3 A），以及机器是否有独立的超温保护；压力传感器相对电磁阀的安装位置。",wvi:"Người làm: phụ trách dự án",wzh:"负责：项目负责人"},
+ {hot:0,vi:"Web Server chưa bắt đầu",zh:"Web 服务器尚未开始",dvi:"Theo thứ tự đã chốt: PLC và HMI chạy được trên máy trước, Web Server làm sau cùng (tiêu chí nghiệm thu 3).",dzh:"按既定顺序：先让 PLC 和 HMI 在机上运行，Web 服务器最后实施（验收标准 3）。",wvi:"Sau M6",wzh:"M6 之后"}
+];
+document.getElementById("blk").innerHTML=BK.map(b=>`<div class="bk${b.hot?" hot":""}"><h3>${T(b.vi,b.zh)}</h3><p>${T(b.dvi,b.dzh)}</p><div class="who">${T(b.wvi,b.wzh)}</div></div>`).join("");
+
+const V=[
+ [4,"Giắc công nghiệp Degson – phần chân đực","Degson工业连接器—针脚部分","DD-015","2 cái","2 个","d"],
+ [5,"Giắc công nghiệp Degson – phần chân cái","Degson工业连接器—插孔部分","DD-015","2 cái","2 个","d"],
+ [6,"Vỏ giắc công nghiệp Degson","Degson工业连接器外壳","DA-010, DD-015","2 bộ","2 套","d"],
+ [7,"Chân ghim bấm dây (đực)","接触端子","10-SM-2.5","50 cái","50 个","d"],
+ [8,"Chân ghim bấm dây (cái)","接触端子","10-SF-2.5","50 cái","50 个","d"],
+ [9,"Cáp điều khiển Sangjin","Sangjin控制电缆","20 × 1,5 mm²","10 m","10 米","d"],
+ [11,"Thanh ray DIN","DIN导轨","DIN-RAIL","2 m","2 米","d"],
+ [12,"Cầu đấu 2 tầng","二层接线端子","Chưa có mã / 暂无型号","30 cái","30 个","d"],
+ [13,"Aptomat (MCB) Schneider","Schneider微型断路器（MCB）","EZ9F34206","1 cái","1 个","s"],
+ [14,"Nguồn MEAN WELL gắn ray DIN","MEAN WELL DIN导轨电源","NDR-120-24","1 bộ","1 套","s"],
+ [15,"Relay trung gian 24 V","24 V中间继电器","Chưa có mã / 暂无型号","2 bộ","2 套","s"],
+ [16,"Cáp truyền thông RS485 ALTEK KABEL","ALTEK KABEL RS485通信电缆","18 AWG · 2 pair","20 m","20 米","d"],
+ [17,"Quạt 120×120 24 V 0,25 A","120×120 24V 0.25A风扇","Loại mỏng 25 mm / 薄型 25mm","2 bộ","2 套","s"],
+ [18,"Máng đi dây 25×40 có nắp","25×40带盖线槽","—","3 m","3 米","d"],
+ [20,"Găng tay cách điện","绝缘手套","—","3 cái","3 个","p"],
+ [21,"Dây điện","电线","0,5 mm²","50 m","50 米","p"],
+ [22,"Công tắc xoay 2 vị trí Schneider","Schneider两档旋转开关","XA2ED21","2 cái","2 个","s"],
+ [23,"Bộ điều khiển nhiệt độ Autonics","Autonics温度控制器","TK4M-T4RN · 72 × 72 mm","2 bộ","2 套","d"],
+ [24,"Cảm biến áp suất Sensys","压力传感器","M5256-C3079E-010BG","1 bộ","1 套","d"],
+ [25,"PLC Delta","Delta PLC","DVP12SE11R · 8DI/4DO Relay","1 bộ","1 套","d"],
+ [26,"Module analog Delta","Delta模拟量输入模块","DVP04AD-S2 · 4AI","1 bộ","1 套","d"],
+ [27,"Bộ cách ly quang RS485","RS485光电隔离器","Chưa có mã / 暂无型号","1 bộ","1 套","d"],
+ [28,"Cáp chuyển USB–RS485","USB转RS485转换线","PL2303HX","1 bộ","1 套","d"],
+ [29,"Màn hình HMI Samkoon","Samkoon HMI人机界面","SK-070QE V3","1 bộ","1 套","d"],
+ [30,"Vỏ tủ điện 500×600×210","电控箱外壳 500×600×210","Thép sơn tĩnh điện / 喷塑钢板","1 cái","1 个","d"]
+];
+const IMG={17:"png",19:"png",22:"png",30:"jpg"};
+const CD="https://codienhaiau.com/product/";
+const FX=26280; // tỷ giá bán USD Vietcombank 05/12/2026 (webgia.com)
+const TME="https://www.tme.eu/en/details/",DG="/degson-connectors/degson-electronics/";
+/* t = Giá Thực trong BOM.xlsx: tiền cả dòng (chủ dự án nhập 09/12/2026); r = đơn giá tra web 05/12/2026, để đối chiếu */
+const P={
+ 4:{t:230000,r:Math.round(4.90*FX),n:2,s:TME+"dd-015-mc"+DG,nv:"4,90 USD",nz:"4.90 美元"},
+ 5:{t:230000,r:Math.round(4.31*FX),n:2,s:TME+"dd-015-fc"+DG,nv:"4,31 USD",nz:"4.31 美元"},
+ 6:{t:415000,r:Math.round(12.36*FX),n:2,s:TME+"d10a-bk-1l"+DG,nv:"GIẢ ĐỊNH 1 bộ = đế D10A-BK-1L 5,61 + vỏ cáp D10A-SE-2G-M20 6,75 USD",nz:"假设 1 套 = 底座 D10A-BK-1L 5.61 + 线缆护套 D10A-SE-2G-M20 6.75 美元"},
+ 7:{t:25000,r:Math.round(0.572*FX),n:50,s:TME+"10a-sm-2.5"+DG,nv:"mã TME 10A-SM-2.5 · 0,572 USD (giá từ 50 cái)",nz:"TME 型号 10A-SM-2.5 · 0.572 美元（50 个起价）"},
+ 8:{t:25000,r:Math.round(0.561*FX),n:50,s:TME+"10a-sf-2.5"+DG,nv:"mã TME 10A-SF-2.5 · 0,561 USD (giá từ 50 cái)",nz:"TME 型号 10A-SF-2.5 · 0.561 美元（50 个起价）"},
+ 11:{t:38000,r:27000,n:2,s:"https://www.elec-store.com/thanh-nhom-din-rail-35mm-thanh-cai-thiet-bi",nv:"nhôm 35 mm, thanh 1 m",nz:"铝制 35 mm，1 米/根"},
+ 12:{t:8000,r:4000,n:30,s:"https://vietphatautomation.com/",nv:"giá tra web lấy theo BOM.xlsx",nz:"网上参考价取自 BOM.xlsx"},
+ 18:{t:58000,r:39600,n:2,s:"https://vanvh.com/mang-nhua-di-day-morele/mang-nhua-25x40-morele-mrl2540",nv:"Morele, cây 2 m, cần 2 cây; chưa VAT",nz:"Morele，2 米/根，需 2 根；未含税"},
+ 20:{t:180000,r:170000,n:3,s:"https://baohovietnam.com/gang-tay-bao-ho/gang-tay-cach-dien",nv:"loại 1000 V, giá 1 đôi; GIẢ ĐỊNH 1 cái = 1 đôi",nz:"1000 V 型，按双计价；假设 1 个 = 1 双"},
+ 30:{t:784000,r:726000,n:1,s:"https://ple.vn/tu-dien/votu/6521-detail.html",nv:"mã 6521, dày 1,0 mm; sâu 210 mm đã chốt 05/12",nz:"型号 6521，厚 1.0 mm；深 210 mm 已于 12/05 确认"},
+ 9:{t:163000,r:121200,n:10,m:1,s:CD+"day-cap-dieu-khien-sangjin-20x1-5-mm2-khong-luoi/"},
+ 16:{t:72000,r:55000,n:20,m:1,s:"https://staphone.com.vn/altek-kabel/cap-dieu-khien-rs485-18awg-2-pair-altek-kabel"},
+ 21:{t:3480,r:4000,n:50,m:1,s:"https://codienhaiau.com/"},
+ 23:{t:2150000,r:1682000,n:2,s:CD+"bo-dieu-khien-nhiet-do-autonics-tk4m-t4rn/"},
+ 24:{t:1250000,r:1540000,n:1,s:CD+"cam-bien-ap-suat-sensys-m5256-c3079e-010bg-0-10-bar/"},
+ 25:{t:4351000,r:3465000,n:1,s:CD+"plc-delta-dvp12se11r/"},
+ 26:{t:2750000,r:2182000,n:1,s:CD+"module-4-ngo-vao-delta-dvp04ad-s2/"},
+ 27:{t:1350000,r:650000,n:1,s:"https://epcb.vn/products/bo-cach-ly-quang-dien-rs485-khuech-dai-tin-hieu-chong-nhieu",nv:"loại 4 cổng",nz:"4 口型"},
+ 28:{t:220000,r:190380,n:1,s:"https://www.thegioiic.com/pl2303hx-cap-chuyen-doi-usb-to-rs485"},
+ 29:{t:1450000,r:1400000,n:1,s:CD+"hmi-samkoon-sk-070qev3/"},
+ 13:{t:198000},14:{t:98000},15:{t:175000},17:{t:265000},22:{t:98000}
+};
+const fm=x=>x.toLocaleString("vi-VN")+" ₫";
+const host=u=>u.replace(/^https?:\/\/(www\.)?/,"").split("/")[0];
+const cellP=r=>{const q=P[r[0]];if(!q)return["<span class=\"mute\">"+T("Chưa có giá","暂无价格")+"</span>",""];
+ if(r[6]==="s")return["<span class=\"mute\">—</span>",`<span class="mute">${fm(q.t)}</span><span class="zh">${T("có sẵn, không tính","现有，不计")}</span>`];
+ const src=`<a class="src" href="${q.s}" target="_blank" rel="noopener">${host(q.s)}</a>`;
+ if(q.c)return[`<span class="mute">${T("Liên hệ","需询价")}</span><span class="zh">${src}</span>`,""];
+ const per=q.m?T("/m","/米"):"";const nt=q.nv?" · "+T(q.nv,q.nz):"";
+ return[`${fm(q.r)}${per}<span class="zh">${src}${nt}</span>`,fm(q.t)]};
+const sum=rows=>{let t=0,k=0,c=0;for(const r of rows){if(r[6]==="s")continue;const q=P[r[0]];if(q&&q.t){t+=q.t;c++}else k++}return[t,k,c]};
+const vtag={p:`<span class="tag n">${T("Chờ mua","待采购")}</span>`,s:`<span class="tag s">${T("Có sẵn","现有")}</span>`,d:`<span class="tag d">${T("Đã lĩnh","已领用")}</span>`};
+const tb=document.querySelector("#tbV tbody");
+const ORD={p:0,s:1,d:2};
+const renderV=f=>{tb.innerHTML=V.filter(r=>f==="all"||r[6]===f).sort((a,b)=>(ORD[a[6]]-ORD[b[6]])||a[0]-b[0]).map(r=>{
+ const im=r[0]===20?`<span class="mute small">—</span>`:`<img class="thumb" loading="lazy" src="img/vt-row${String(r[0]).padStart(2,"0")}.${IMG[r[0]]||"jpeg"}" alt="${r[1]}">`;
+ const [pu,pt]=cellP(r);
+ return `<tr><td>${im}</td><td>${T(r[1],r[2])}</td><td>${r[3]}</td><td class="num">${T(r[4],r[5])}</td><td class="num">${pu}</td><td class="num"><b>${pt}</b></td><td>${vtag[r[6]]}</td></tr>`}).join("");
+ const rows=V.filter(r=>f==="all"||r[6]===f),[t,k,c]=sum(rows);
+ document.getElementById("tfV").innerHTML=`<tr class="tot"><td></td><td colspan="4">${f==="s"?T("Hàng có sẵn, không tính tiền","现有物料，不计费用"):T(`Cộng ${c} hạng mục có giá`,`${c} 项有价格的合计`)}${k?`<span class="zh">${T(`${k} hạng mục chưa có giá, chưa tính`,`另 ${k} 项暂无价格，未计入`)}</span>`:""}</td><td class="num"><b>${fm(t)}</b></td><td></td></tr>`;
+ label()};
+renderV("all");
+document.getElementById("figPend").textContent=fm(sum(V.filter(r=>r[6]==="p"))[0]);
+document.querySelectorAll(".filter button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderV(b.dataset.f)}));
+
+document.getElementById("units").innerHTML=[...V].sort((a,b)=>({d:0,s:1,p:2})[a[6]]-({d:0,s:1,p:2})[b[6]]).map(r=>`<i class="${r[6]}"></i>`).join("");
+
+const VT=id=>V.find(r=>r[0]===id);
+const cost=id=>{const q=P[id];return q&&q.t?q.t:0};
+const CG=[["PLC + module analog","PLC + 模拟量模块",[25,26]],["2 bộ TK4M","2 台 TK4M",[23]],["Bộ giắc Degson + chân ghim","Degson 连接器套件 + 端子",[4,5,6,7,8]],["Cáp Sangjin + cáp RS485","Sangjin 电缆 + RS485 电缆",[9,16]],["HMI + cảm biến áp suất","HMI + 压力传感器",[29,24]],["Cách ly RS485 + cáp USB–RS485","RS485 隔离器 + USB–RS485 转换线",[27,28]],["Vỏ tủ + phụ kiện tủ (ray, cầu đấu, máng, dây)","柜体 + 柜内附件（导轨、端子、线槽、电线）",[30,11,12,18,21]],["Găng tay cách điện","绝缘手套",[20]]].map(g=>[...g,g[2].some(i=>VT(i)[6]==="p")?1:0]);
+const cg=CG.map(g=>[g,g[2].reduce((a,i)=>a+cost(i),0)]).sort((x,y)=>y[1]-x[1]),cmax=Math.max(...cg.map(x=>x[1])),ctot=cg.reduce((a,x)=>a+x[1],0);
+document.getElementById("cost").innerHTML=cg.map(([g,v])=>`<div>${T(g[0],g[1])}</div><div class="bx"><i class="${g[3]?"":"q"}" style="width:${(v/cmax*100).toFixed(1)}%"></i></div><div class="v">${fm(v)}<small>${Math.round(v/ctot*100)}%</small></div>`).join("")+`<div class="tt">${T("Cộng 20 hạng mục tính tiền (giá thực)","20 项计费物料合计（实际价）")}</div><div class="tt"></div><div class="v tt">${fm(ctot)}</div>`;
+document.getElementById("pend").innerHTML=V.filter(r=>r[6]==="p").sort((a,b)=>cost(b[0])-cost(a[0])).map(r=>`<div class="pi">${r[0]===20?`<span class="noimg">—</span>`:`<img loading="lazy" src="img/vt-row${String(r[0]).padStart(2,"0")}.${IMG[r[0]]||"jpeg"}" alt="">`}<span>${T(r[1],r[2])}</span><b>${fm(cost(r[0]))}</b></div>`).join("");
+
+/* gantt: 11/11 → 09/12 = 28 days, gap of 3 units, then T → T+7 */
+const U=38,X=u=>(u/U*100).toFixed(2)+"%",gap=`<span class="gap" style="left:${X(28)};width:${X(3)}"></span>`;
+const GR=[
+ ["M1",T("Chuẩn hóa tài liệu, sửa chương trình","规范文件、修改程序"),T("xong 11/11","11/11 完成"),`<span class="dm" style="left:${X(0)}"></span>`],
+ ["M2",T("Nhập chương trình PLC","PLC 程序录入"),T("xong 14/11 · 0 lỗi, 1.987 bước","11/14 完成 · 0 错误，1987 步"),`<span class="dm" style="left:${X(3)}"></span>`],
+ ["M3",T("Dựng 10 màn hình HMI","制作 10 个 HMI 画面"),T("xong 18/11","11/18 完成"),`<span class="dm" style="left:${X(7)}"></span>`],
+ ["",T("Chờ vật tư","等待物料"),T("21 ngày; tới 09/12 có 23/25 hạng mục","21 天；截至 12/09 已有 23/25 项"),`<span class="bar wt" style="left:${X(7)};width:${X(21)}"></span><span class="now" style="left:${X(28)}"></span>`],
+ ["M4",T("Cài đặt thiết bị, đấu nối","设备设置、接线"),T("2 ngày, từ ngày đủ vật tư T","2 天，自物料到齐日 T 起"),`<span class="bar pl" style="left:${X(31)};width:${X(2)}"></span>`],
+ ["M5",T("Thử truyền thông từng trạm","逐站通信测试"),T("2 ngày","2 天"),`<span class="bar pl" style="left:${X(33)};width:${X(2)}"></span>`],
+ ["M6",T("Chạy thử toàn hệ thống trên máy","整机系统试运行"),T("3 ngày, xong T + 7","3 天，T + 7 完成"),`<span class="bar pl" style="left:${X(35)};width:${X(3)}"></span>`],
+ ["M7",T("Web Server + gateway","Web 服务器 + 网关"),T("sau M6","M6 之后"),`<span class="ar">→ ${T("sau M6","M6 之后")}</span>`]
+];
+const AX=[[0,"11/11","first"],[7,"18/11",""],[14,"25/11","opt"],[28,T("09/12 hôm nay","12/09 今天"),"hot"],[31,"T","opt"],[33,"T+2","opt"],[35,"T+4","opt"],[38,"T+7","last"]];
+document.getElementById("gantt").innerHTML=GR.map(g=>`<div class="g-l"><b>${g[0]?g[0]+" ":""}</b>${g[1]}<small>${g[2]}</small></div><div class="g-t">${gap}${g[3]}</div>`).join("")+`<div class="g-l"></div><div class="g-ax">${AX.map(a=>`<span class="${a[2]}" style="left:${X(a[0])}">${a[1]}</span>`).join("")}</div>`;
+
+/* system diagram */
+const L=(vi,zh)=>(document.documentElement.dataset.lang==="zh"?zh:vi);
+const SN={
+ t1:["TK4M nhiệt độ trên","TK4M 上温度","RS485 · trạm 1","RS485 · 1 号站","ok"],
+ t2:["TK4M nhiệt độ dưới","TK4M 下温度","RS485 · trạm 2","RS485 · 2 号站","ok"],
+ nz:["Biến tần NZ100","变频器 NZ100","RS485 · trạm 3","RS485 · 3 号站","ok"],
+ ps:["Cảm biến áp suất","压力传感器","M5256 · 4–20 mA","M5256 · 4–20 mA","ok"],
+ hub:["Hub RS485 cách ly","RS485 隔离集线器","COM3 · Modbus RTU","COM3 · Modbus RTU","ok"],
+ plc:["PLC DVP12SE11R","PLC DVP12SE11R","đọc, so sánh, ghi","读取、比对、记录","ok"],
+ ad:["DVP04AD-S2","DVP04AD-S2","analog · CH1 ← áp suất","模拟量 · CH1 ← 压力","ok"],
+ hmi:["HMI SK-070QE 7\"","HMI SK-070QE 7\"","COM2 · khai đơn","COM2 · 建单","ok"],
+ gw:["Gateway","网关","Modbus TCP","Modbus TCP","later"],
+ web:["Web Server","Web 服务器","lịch sử theo mã đơn","按订单号查历史","later"]
+};
+const sys=document.getElementById("sys");
+const box=(k,x,y,w,h)=>{const n=SN[k],st=n[4];const f=st==="wait"?"color-mix(in srgb,var(--brick) 12%,var(--panel))":"var(--panel)";const sk=st==="wait"?"var(--brick)":st==="later"?"var(--mute)":"var(--ink)";return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${f}" stroke="${sk}" stroke-width="${st==="wait"?2:1.5}" ${st==="later"?'stroke-dasharray="5 4"':""}/><text x="${x+10}" y="${y+20}" font-size="14" font-weight="700" fill="var(--ink)">${L(n[0],n[1])}</text><text x="${x+10}" y="${y+38}" font-size="13" fill="${st==="wait"?"var(--brick)":"var(--mute)"}">${L(n[2],n[3])}${st==="wait"?" · "+L("chờ mua","待采购"):""}</text>`};
+const ln=(d,dash)=>`<path d="${d}" fill="none" stroke="${dash?"var(--mute)":"var(--ink)"}" stroke-width="1.8" ${dash?'stroke-dasharray="5 4"':""}/>`;
+const tx=(x,y,t,a)=>`<text x="${x}" y="${y}" font-size="13" fill="var(--mute)" text-anchor="${a||"start"}">${t}</text>`;
+const zone=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="var(--soft)"/><text x="${x+10}" y="${y+20}" font-size="13" font-weight="700" fill="var(--mute)">${t}</text>`;
+const drawSys=()=>{const W=sys.clientWidth;if(!W)return;let H,o="";const h=48;
+ if(W>=860){H=348;
+  const mw=W*.27,cx=W*.335,ax=W*.395,aw=W*.165,bx=W*.615,bw=W*.165,gx=W*.845,gw=W-W*.845-2,y1=44,y2=104,y3=164,y4=268,yh=200;
+  o+=zone(0,8,mw+12,H-16,L("Máy ép keo NHG","NHG 粘合机"))+zone(ax-20,8,bx+bw-ax+32,H-16,L("Tủ giám sát (mới)","监控柜（新）"))+zone(gx-12,8,gw+12,250,L("Làm sau cùng","最后实施"));
+  for(const y of [y1,y2,y3]){o+=ln(`M${mw},${y+24}H${cx-11}`)+ln(`M${cx+11},${y+24}H${ax-12}`)}
+  o+=ln(`M${ax-12},${y1+24}V${y3+24}M${ax-12},${y2+24}H${ax}`);
+  o+=ln(`M${mw},${y4+24}H${cx-11}`)+ln(`M${cx+11},${y4+24}H${bx}`)+tx(cx+16,y4+17,"4–20 mA");
+  o+=ln(`M${ax+aw},${y2+24}H${bx}`)+tx((ax+aw+bx)/2,y2+17,"COM3","middle");
+  o+=ln(`M${bx+bw*.22},${y2+h}V${yh+24}H${ax+aw}`)+tx(bx+bw*.22-6,yh+17,"COM2","end");
+  o+=ln(`M${bx+bw*.7},${y2+h}V${y4}`)+tx(bx+bw*.7+6,(y2+h+y4)/2+4,L("bus mở rộng","扩展总线"));
+  o+=ln(`M${bx+bw},${y2+24}H${gx}`,1)+tx((bx+bw+gx)/2,y2+17,"Ethernet","middle");
+  o+=ln(`M${gx+gw/2},${y2+h}V${yh}`,1);
+  o+=`<rect x="${cx-11}" y="${y1-8}" width="22" height="${y4+h-y1+16}" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>`+tx(cx,y1-14,L("Giắc DD-015","连接器 DD-015"),"middle");
+  o+=box("t1",8,y1,mw-8,h)+box("t2",8,y2,mw-8,h)+box("nz",8,y3,mw-8,h)+box("ps",8,y4,mw-8,h)+box("hub",ax,y2,aw,h)+box("hmi",ax,yh,aw,h)+box("plc",bx,y2,bw,h)+box("ad",bx,y4,bw,h)+box("gw",gx,y2,gw,h)+box("web",gx,yh,gw,h);
+ }else{const c=(W-10)/2,r=x=>x+c/2;let y=30;
+  o+=zone(0,0,W,138,L("Máy ép keo NHG","NHG 粘合机"));
+  o+=box("t1",8,y,c-8,h)+box("t2",c+10,y,c-18,h)+box("nz",8,y+56,c-8,h)+box("ps",c+10,y+56,c-18,h);
+  const yb=152;o+=`<rect x="0" y="${yb}" width="${W}" height="28" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><text x="${W/2}" y="${yb+19}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">${L("Giắc DD-015","连接器 DD-015")}</text>`;
+  const y5=228,y6=304,y7=380,y8=456;o=zone(0,196,W,y8+h+12-196,L("Tủ giám sát (mới)","监控柜（新）"))+o;
+  const xl=c-30;o+=ln(`M${xl},${yb+28}V${y5}`)+ln(`M${r(c+10)},${yb+28}V${y5}`)+tx(r(c+10)+6,yb+46,"4–20 mA")+tx(xl-6,yb+46,"RS485","end");
+  o+=box("hub",8,y5,c-8,h)+box("ad",c+10,y5,c-18,h);
+  o+=ln(`M${r(0)},${y5+h}V${y6}`)+ln(`M${r(c+10)},${y5+h}V${y6}`)+box("plc",8,y6,W-16,h);
+  o+=ln(`M${r(0)},${y6+h}V${y7}`)+tx(r(0)+6,y6+h+18,"COM2")+ln(`M${r(c+10)},${y6+h}V${y7}`,1)+tx(r(c+10)+6,y6+h+18,"Ethernet");
+  o+=box("hmi",8,y7,c-8,h)+box("gw",c+10,y7,c-18,h)+ln(`M${r(c+10)},${y7+h}V${y8}`,1)+box("web",c+10,y8,c-18,h);
+  H=y8+h+4;}
+ if(sys.style.height!==H+"px")sys.style.height=H+"px";
+ sys.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o}</svg>`};
+const sro=new ResizeObserver(drawSys);sro.observe(sys);
+
+
+/* order flow (TONG_QUAN_DU_AN.md muc 1, 4; muctieu.md) */
+const STP=[
+ [0,"Tạo đơn trên HMI","在 HMI 上建单","Mã đơn, nhiệt độ trên / dưới, tốc độ, áp suất và ID người vận hành (tối đa 8 số).","订单号、上 / 下温度、速度、压力和操作员 ID（最多 8 位）。"],
+ [0,"Bấm XÁC NHẬN","按“确认”","Vào giám sát ngay. Hệ thống không chặn START, không dừng máy.","立即进入监控。系统不阻止启动，不停机。"],
+ [0,"Đọc liên tục 3 thông số","持续读取 3 个参数","2 TK4M và biến tần NZ100 qua RS485; áp suất qua 4–20 mA.","经 RS485 读取 2 台 TK4M 和变频器 NZ100；经 4–20 mA 读取压力。"],
+ [1,"Lệch đơn hoặc có người chỉnh","偏离订单或有人调整","Lệch đơn: đèn báo và ghi lịch sử. Đổi nhiệt độ đặt, tốc độ, áp suất: ghi giá trị cũ, mới, thời điểm.","偏离订单：亮灯并记录历史。修改设定温度、速度、压力：记录旧值、新值和时间。"],
+ [0,"Bấm HOÀN TẤT","按“完成”","Đơn vào lịch sử (giữ 40 đơn). Sau này Web Server tra lại theo mã đơn.","订单进入历史（保存 40 个）。之后 Web 服务器可按订单号查询。"]
+];
+document.getElementById("steps").innerHTML=STP.map(s=>`<li${s[0]?' class="hot"':""}><b>${T(s[1],s[2])}</b>${T(s[3],s[4])}</li>`).join("");
+
+/* devices */
+const DV=[
+ ["tb-dvp12se11r.jpg","PLC Delta DVP12SE11R","PLC Delta DVP12SE11R","Đọc thiết bị, so với đơn, ghi lịch sử","读取设备、与订单比对、记录历史","COM2 → HMI · COM3 → hub · Ethernet → gateway","d"],
+ ["tb-dvp04ad-s2.jpg","Module analog DVP04AD-S2","模拟量模块 DVP04AD-S2","Đọc áp suất 4–20 mA ở kênh CH1","在 CH1 通道读取 4–20 mA 压力信号","Gắn cạnh PLC qua bus mở rộng / 经扩展总线接在 PLC 旁","d"],
+ ["tb-rs485-hub.jpg","Hub RS485 cách ly","RS485 隔离集线器","Chia COM3 ra 3 trạm, cách ly chống nhiễu","将 COM3 分成 3 站，隔离抗干扰","Modbus RTU 9600 8N1","d"],
+ ["tb-tk4m.jpg","2 bộ Autonics TK4M-T4RN","2 台 Autonics TK4M-T4RN","Nhiệt độ tấm ép trên, dưới; thay XMTE","上、下压板温度；替换 XMTE","RS485 · trạm 1, 2 / RS485 · 1、2 号站","d"],
+ ["tb-nz100.jpg","Biến tần NZ100-1R5G-2","变频器 NZ100-1R5G-2","Tốc độ: đọc tần số đặt, không ghi","速度：读取设定频率，不写入","RS485 · trạm 3 / RS485 · 3 号站","m"],
+ ["vt-row14.jpeg","Nguồn MEAN WELL NDR-120-24","MEAN WELL NDR-120-24 电源","24 VDC cho PLC, module, hub, cảm biến","为 PLC、模块、集线器、传感器供 24 VDC","Gắn ray DIN / DIN 导轨安装","s"],
+ ["tb-sk-070qe.jpg","HMI Samkoon SK-070QE V3","Samkoon HMI SK-070QE V3","Khai đơn, xem thông số, lịch sử 40 đơn","建单、查看参数、40 个订单历史","COM2 · 9600 8E1","d"],
+ ["vt-row24.jpeg","Cảm biến áp suất Sensys M5256","压力传感器 Sensys M5256","0–10 bar, 4–20 mA 2 dây, ren PT1/4","0–10 bar，4–20 mA 两线制，PT1/4 螺纹","→ DVP04AD-S2 CH1","d"],
+ ["vt-row04.jpeg","Giắc Degson DD-015","Degson DD-015 连接器","Nối máy với tủ; rút ra máy chạy như cũ","连接机器与柜；拔下后机器照常运行","Kèm vỏ, chân ghim / 含外壳、端子","d"],
+ ["","Gateway (máy bàn)","网关（台式机）","Đọc PLC, gửi dữ liệu về Web Server","读取 PLC，上传数据到 Web 服务器","Modbus TCP · Ethernet","l"]
+];
+const DVT={d:vtag.d,s:vtag.s,p:vtag.p,m:`<span class="tag s">${T("Trên máy","机上已有")}</span>`,l:`<span class="tag w">${T("Làm sau cùng","最后实施")}</span>`};
+document.getElementById("dev").innerHTML=DV.map(d=>`<div class="dv ${d[6]==="p"?"p":d[6]==="l"?"l":""}"><div class="im${d[0]?"":" no"}">${d[0]?`<img loading="lazy" src="img/${d[0]}" alt="">`:T("Chưa chọn máy","尚未选定")}</div><div class="bd"><b>${T(d[1],d[2])}</b><span>${T(d[3],d[4])}</span><span class="c">${d[5].includes(" / ")?T(...d[5].split(" / ")):d[5]}</span>${DVT[d[6]]}</div></div>`).join("");
+
+/* completion stages (HUONG_DAN_KIEM_TRA_THIET_BI.md A, B, C; VIEC_TRIEN_KHAI_VAT_TU_CO_SAN.md) */
+const NEED={all:["chờ dây điện 0,5 mm², găng tay","等 0.5 mm² 电线、绝缘手套"],run:["chờ lắp xong C1","等 C1 安装完成"],m6:["sau M6","M6 之后"]};
+const STG=[
+ ["A","Kiểm từng thiết bị trên bàn","逐台设备台面检查","Chưa nối với máy","不接机器",[
+  ["A1","now","PLC: nạp chương trình, chạy RUN","PLC：下载程序、运行"],
+  ["A2","now","Module analog: đèn, giá trị khi hở","模拟量模块：指示灯、开路值"],
+  ["A3","now","Hub RS485: cấp nguồn","RS485 集线器：上电"],
+  ["A4","now","2 TK4M: cặp nhiệt K thử, cài truyền thông","2 台 TK4M：K 型热电偶试测、设置通信"],
+  ["A6","now","NZ100: cài truyền thông, khi máy dừng","NZ100：设置通信，须停机"]]],
+ ["B","Thử cả hệ thống trên bàn","整套系统台面测试","PLC + module + hub + TK4M","PLC + 模块 + 集线器 + TK4M",[
+  ["B1","now","PLC đọc 2 TK4M","PLC 读取 2 台 TK4M"],
+  ["B2","now","Rút dây: báo mất kết nối","拔线：报连接中断"],
+  ["B3","now","PLC đọc NZ100, khi máy dừng","PLC 读取 NZ100，须停机"],
+  ["B4","now","Áp suất giả bằng điện trở 1,8 kΩ","用 1.8 kΩ 电阻模拟压力"],
+  ["B6","now","Luồng tạo đơn","建单流程"],
+  ["B7","now","Thử HMI SK-070QE","测试 HMI SK-070QE"]]],
+ ["C","Lắp lên máy, chạy thật","上机安装、实机运行","Mốc M4–M6","里程碑 M4–M6",[
+  ["C0","now","Xem trên máy: tải XMTE, chỗ lắp cảm biến, chỗ đặt tủ","机上查看：XMTE 负载、传感器位置、柜体位置"],
+  ["C1","wait","Lắp đặt, máy cắt điện","安装，机器断电","all"],
+  ["C2","wait","Cấp điện tủ, giắc vẫn rút","柜体上电，连接器仍拔出","run"],
+  ["C3","wait","Cắm giắc, chạy máy","插上连接器、开机运行","run"],
+  ["C4","wait","Thử sự cố","故障测试","run"],
+  ["C5","wait","Nghiệm thu tiêu chí 1, 2","验收标准 1、2","run"]]],
+ ["D","Web Server + gateway","Web 服务器 + 网关","Mốc M7, Phase 4","里程碑 M7，第 4 阶段",[
+  ["M7","later","Dữ liệu về Web Server, tra lịch sử theo mã đơn","数据上传 Web 服务器，按订单号查历史","m6"],
+  ["P4","later","Hoàn thiện, cải tiến; chuẩn hóa tài liệu","完善、改进；规范文件","m6"]]]
+];
+let nNow=0;
+document.getElementById("flowc").innerHTML=STG.map(g=>{const n=g[5].filter(i=>i[1]==="now").length,w=g[5].filter(i=>i[1]==="wait").length;nNow+=n;
+ return `<div class="stg"><h3>${g[0]} · ${T(g[1],g[2])}</h3><div class="sub">${T(g[3],g[4])}</div><div class="cnt">${n?T(`${n} làm ngay`,`${n} 项可立即进行`):""}${n&&w?" · ":""}${w?`<span class="r">${T(`${w} chờ vật tư`,`${w} 项等待物料`)}</span>`:""}${!n&&!w?T("làm sau cùng","最后实施"):""}</div>${g[5].map(i=>`<div class="it ${i[1]}"><code>${i[0]}</code><span>${T(i[2],i[3])}${i[4]?`<small>${T(NEED[i[4]][0],NEED[i[4]][1])}</small>`:""}</span></div>`).join("")}</div>`}).join("");
+document.getElementById("figNow").textContent=nNow;
+
+/* budget: spent + pending vs Phase 1 estimate 14.4–21.8 M */
+{const sd=sum(V.filter(r=>r[6]==="d"))[0],sp=sum(V.filter(r=>r[6]==="p"))[0],MAX=25e6,pc=v=>(v/MAX*100).toFixed(2)+"%",tr=v=>(v/1e6).toLocaleString("vi-VN",{maximumFractionDigits:1});
+ document.getElementById("budget").innerHTML=`<div class="bg-tr"><span class="est" style="left:${pc(14.4e6)};width:${pc(7.4e6)}"><span>${T("Dự toán phương án 1: 14,4–21,8 triệu ₫","方案 1 预算：1440–2180 万越南盾")}</span></span><span class="seg d" style="left:0;width:${pc(sd)}"></span><span class="seg p" style="left:${pc(sd)};width:${pc(sp)}"></span></div><div class="bg-ax">${[0,5,10,15,20,25].map(v=>`<span style="left:${v/25*100}%;${v===0?"transform:none":v===25?"transform:translateX(-100%)":""}">${v}</span>`).join("")}</div><div class="bg-k"><span><i style="background:var(--ink)"></i>${T("Đã lĩnh","已领用")} <b>${fm(sd)}</b></span><span><i style="background:var(--brick)"></i>${T("Chờ mua","待采购")} <b>${fm(sp)}</b></span><span>${T("Cộng","合计")} <b>${fm(sd+sp)}</b> <span class="mute">(${T("triệu ₫ trên trục","轴单位：百万越南盾")})</span></span></div>`}
+
+/* gains (muctieu.md, TONG_QUAN_DU_AN.md, HE_THONG_GIAMSAT.docx) */
+const GN=[
+ ["1","Mỗi đơn có thông số chuẩn","每个订单都有标准参数","Thông số khai trên HMI kèm ID người vận hành: biết đơn nào, ai chạy, đặt bao nhiêu.","参数在 HMI 上登记并附操作员 ID：清楚哪个订单、谁在运行、设定多少。","muctieu.md"],
+ ["2","Phát hiện sai lệch ngay tại máy","在机台即时发现偏差","Thông số máy khác đơn thì báo đèn và ghi vào lịch sử ngay trong lúc chạy.","机器参数与订单不符，运行中即亮灯并记入历史。","muctieu.md"],
+ ["3","Minh bạch mọi lần chỉnh","每次调整都透明","Ai đổi nhiệt độ đặt, tốc độ, áp suất trong lúc chạy: ghi giá trị cũ, mới và thời điểm.","运行中谁修改了设定温度、速度、压力：记录旧值、新值和时间。","TONG_QUAN_DU_AN.md"],
+ ["4","Tra lại được lịch sử","可追溯历史","HMI giữ 40 đơn gần nhất. Web Server tra theo mã đơn, gồm mọi sự kiện của đơn đó.","HMI 保存最近 40 个订单。Web 服务器按订单号查询该订单的全部事件。","muctieu.md"],
+ ["5","Không làm chậm sản xuất","不拖慢生产","Chỉ đọc, không chặn START. Hệ thống hỏng hay mất điện thì máy vẫn chạy, chỉ ghi \"MẤT KẾT NỐI\".","只读，不阻止启动。系统故障或断电时机器照常运行，只记录“连接中断”。","TONG_QUAN_DU_AN.md"],
+ ["6","Chuẩn hóa, mở rộng sang máy khác","规范化，可扩展到其他机器","Phase 1 làm 01 máy. Báo cáo Phase 1 đánh giá phương án 1 mở rộng rất tốt.","第 1 期做 1 台机。第 1 阶段报告评估方案 1 扩展性很好。","HE_THONG_GIAMSAT.docx"]
+];
+document.getElementById("gain").innerHTML=GN.map(g=>`<div class="gn"><div class="ic">${g[0]}</div><h3>${T(g[1],g[2])}</h3><p>${T(g[3],g[4])}</p><span class="src">${T("Nguồn","来源")}: ${g[5]}</span></div>`).join("");
+
+/* simulator iframe: same origin, language via its own localStorage key */
+const simf=document.getElementById("simf");
+const loadSim=()=>{const l=document.documentElement.dataset.lang||"vi";try{localStorage.setItem("nhg-sim-lang",l)}catch(e){}if(simf.dataset.l!==l){simf.dataset.l=l;simf.src="mo-phong.html?l="+l}};
+
+/* nav: scroll without touching the #vi/#zh hash, highlight the section in view */
+const nav=document.querySelector(".nav"),links=[...document.querySelectorAll("#links a")];
+for(const a of [...links,document.querySelector(".brand")])a.addEventListener("click",e=>{const t=document.querySelector(a.getAttribute("href"));if(!t)return;e.preventDefault();t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
+const secs=links.map(a=>document.querySelector(a.getAttribute("href")));
+let cur=null;const spy=()=>{const y=nav.offsetHeight+40;let on=null;for(const s of secs)if(s.getBoundingClientRect().top<=y)on=s;if(on===cur)return;cur=on;links.forEach(a=>{const m=on&&a.getAttribute("href")==="#"+on.id;a.classList.toggle("on",m);if(m)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");if(m){const L=document.getElementById("links");L.scrollTo({left:a.offsetLeft-L.offsetLeft-24,behavior:"smooth"})}})};
+addEventListener("scroll",spy,{passive:true});spy();
+
+const fill=document.getElementById("fill"),track=fill.parentElement;
+const placeFill=()=>{const now=track.querySelector(".stn.now .dot");if(!now)return;const a=track.getBoundingClientRect(),b=now.getBoundingClientRect();fill.style.width=Math.max(0,b.left-a.left+b.width/2)+"px"};
+const ro=new ResizeObserver(placeFill);ro.observe(track);
+
+const root=document.documentElement;
+const setLang=l=>{root.dataset.lang=l;root.lang=l==="zh"?"zh-CN":"vi";document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));try{localStorage.setItem("nhg-lang",l)}catch(e){}label();placeFill();drawSys();loadSim()};
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>{setLang(b.dataset.l);history.replaceState(null,"",b.dataset.l==="zh"?"#zh":"#vi")}));
+let start="vi";try{start=localStorage.getItem("nhg-lang")||"vi"}catch(e){}
+if(location.hash==="#zh")start="zh";if(location.hash==="#vi")start="vi";
+setLang(start);
+window.addEventListener("hashchange",()=>{if(location.hash==="#zh")setLang("zh");if(location.hash==="#vi")setLang("vi")});
+}
+</script>
+</body>
+</html>

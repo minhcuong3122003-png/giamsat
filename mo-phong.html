@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng HMI–PLC NHG</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Bố cục: bàn thử nghiệm — HMI 800×480 bên trái, thiết bị ảo bên phải, bảng theo dõi PLC phía dưới */
+:root {
+  --bg: #E9EDF1; --panel: #FFFFFF; --ink: #17202B; --muted: #5A6675; --line: #CDD5DE;
+  --accent: #1B5E9E; --ok: #1E9A52; --bad: #C43F3B; --warn: #C98C12;
+  --chip: #EEF2F6;
+  /* màn HMI và mặt thiết bị luôn tối, như thiết bị thật */
+  --hmi-bg: #1F2230; --hmi-bar: #175A96; --hmi-card: #2A2E3D; --hmi-field: #383C4C; --hmi-ink: #E9ECF2; --hmi-dim: #9AA1B2;
+  --hmi-btn: #4689C8; --hmi-red: #C84745; --hmi-green: #2FA85E; --hmi-violet: #7863A8; --hmi-grey: #5A5F6C; --hmi-off: #4A4F5C;
+  --face: #15171B; --seg-red: #FF4B3A; --seg-green: #4CE07A; --seg-amber: #FFB547;
+  --f-head: "Barlow Semi Condensed", "Arial Narrow", Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", Roboto, Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, "Courier New", "Microsoft YaHei", "PingFang SC", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151B; --panel: #19202A; --ink: #E2E7ED; --muted: #94A0AF; --line: #2B3440;
+  --accent: #6AA6E0; --ok: #3CC274; --bad: #E2615C; --warn: #E3AE3C; --chip: #222A35; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151B; --panel: #19202A; --ink: #E2E7ED; --muted: #94A0AF; --line: #2B3440;
+  --accent: #6AA6E0; --ok: #3CC274; --bad: #E2615C; --warn: #E3AE3C; --chip: #222A35; color-scheme: dark }
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px }
+h1, h2, h3 { font-family: var(--f-head); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: .01em }
+h1 { font-size: 1.7rem } h2 { font-size: 1.15rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+h3 { font-size: 1.05rem }
+.wrap { max-width: 1400px; margin: 0 auto; display: grid; gap: 16px }
+header.top { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between }
+.note { color: var(--muted); font-size: 13px; max-width: 80ch }
+.note b { color: var(--ink) }
+.warnline { border-left: 3px solid var(--warn); padding: 6px 12px; background: var(--panel); font-size: 13px; color: var(--muted) }
+.warnline b { color: var(--ink) }
+.grid-main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 1000px) { .grid-main { grid-template-columns: minmax(0, 1fr) } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 12px; min-width: 0 }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.col { display: grid; gap: 16px; min-width: 0 }
+button, select, input { font: inherit; color: inherit }
+.btn { border: 1px solid var(--line); background: var(--chip); padding: 6px 12px; border-radius: 4px; cursor: pointer }
+.btn:hover { border-color: var(--accent) }
+.btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.btn.big { padding: 10px 18px; font-weight: 600 }
+.btn.go { background: var(--ok); border-color: var(--ok); color: #fff }
+.btn.stop { background: var(--bad); border-color: var(--bad); color: #fff }
+input[type=number], input[type=text], select { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 4px 6px }
+input[type=number] { width: 5.5em }
+input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent) }
+label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 13px }
+.lamp { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--line); border: 1px solid rgba(0,0,0,.25); flex: none }
+.lamp.on { background: var(--ok) } .lamp.on.red { background: var(--bad) } .lamp.on.amber { background: var(--warn) }
+.lab { display: inline-flex; gap: 6px; align-items: center; font-size: 13px }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums }
+.small { font-size: 12px; color: var(--muted) }
+
+/* ---------- HMI ---------- */
+.hmi-shell { background: #0C0D10; border-radius: 10px; padding: 14px; box-shadow: inset 0 0 0 2px #2A2C33 }
+.hmi-box { position: relative; width: 100%; aspect-ratio: 800 / 480; overflow: hidden; border-radius: 2px }
+#hmi { position: absolute; left: 0; top: 0; width: 800px; height: 480px; transform-origin: 0 0; background: var(--hmi-bg); color: var(--hmi-ink);
+  font-family: var(--f-body); overflow: hidden; user-select: none }
+#hmi .a { position: absolute }
+#hmi .bar { left: 0; top: 0; width: 800px; height: 52px; background: var(--hmi-bar); display: flex; align-items: center; padding: 0 18px;
+  font-family: var(--f-head); font-size: 26px; font-weight: 600; letter-spacing: .02em }
+#hmi .conn { right: 14px; top: 14px; display: flex; align-items: center; gap: 8px; font-size: 14px }
+#hmi .hl { width: 24px; height: 24px; border-radius: 50%; background: var(--hmi-off); border: 2px solid #8C93A3; flex: none }
+#hmi .hl.on { background: var(--hmi-green) } #hmi .hl.on.red { background: var(--hmi-red) }
+#hmi .hl.blink.on { animation: blink 1s steps(2, start) infinite }
+@keyframes blink { to { visibility: hidden } }
+@media (prefers-reduced-motion: reduce) { #hmi .hl.blink.on { animation: none } }
+#hmi .scr { position: absolute; left: 0; top: 52px; width: 800px; height: 428px }
+#hmi .scr .a { } /* toạ độ trong màn = toạ độ thiết kế − 52 px thanh tiêu đề */
+#hmi .hb { border: 1px solid #C9CFDA; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 20px; font-weight: 600; cursor: pointer; color: #fff; padding: 0 8px; line-height: 1.15 }
+#hmi .hb:active { filter: brightness(.85) }
+#hmi .hb.blue { background: var(--hmi-btn) } #hmi .hb.red { background: var(--hmi-red) } #hmi .hb.green { background: var(--hmi-green) }
+#hmi .hb.violet { background: var(--hmi-violet); font-size: 16px } #hmi .hb.grey { background: var(--hmi-grey); font-size: 17px }
+#hmi .hb.sm { font-size: 14px; border-radius: 6px }
+#hmi .fld { background: var(--hmi-field); border: 1px solid #8C93A3; border-radius: 6px; padding: 3px 10px; cursor: pointer; overflow: hidden }
+#hmi .fld .k { font-size: 11px; color: var(--hmi-dim); white-space: nowrap } #hmi .fld .v { font-size: 22px; font-family: var(--f-mono); line-height: 1.2 }
+#hmi .disp { background: #13151D; border: 1px solid #555B6B; border-radius: 4px; font-family: var(--f-mono); font-size: 22px; display: flex; align-items: center;
+  justify-content: flex-end; padding: 0 10px; font-variant-numeric: tabular-nums }
+#hmi .disp.s { font-size: 15px }
+#hmi .t { font-size: 14px; color: var(--hmi-ink); display: flex; align-items: center; gap: 8px; white-space: nowrap }
+#hmi .t.dim { color: var(--hmi-dim); font-size: 12px } #hmi .t.big { font-size: 26px; font-family: var(--f-head); font-weight: 500 }
+#hmi .t.y { color: #F2C14E; font-weight: 600; font-size: 15px }
+#hmi .card { background: var(--hmi-card); border: 1px solid #6D7383; border-radius: 10px }
+#hmi table.ls { border-collapse: collapse; font-family: var(--f-mono); font-size: 12px }
+#hmi table.ls { color: var(--hmi-ink); width: 784px }
+#hmi table.ls th { color: var(--hmi-dim); font-weight: 500; font-size: 12px; text-align: right; padding: 0 6px; height: 18px; white-space: nowrap }
+#hmi table.ls td { color: var(--hmi-ink); font-size: 12px; font-family: var(--f-mono); text-align: right; padding: 0 6px; height: 19px; border-top: 1px solid #333849; white-space: nowrap }
+#hmi table.ls tr:nth-child(2) td { color: #F2C14E }
+#hmi .hold { position: relative; overflow: hidden }
+#hmi .hold i { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: #fff; opacity: .8 }
+#hmi .modal { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 5 }
+#hmi .modal .box { background: #2E3344; border: 1px solid #9AA1B2; border-radius: 10px; width: 420px; padding: 18px; display: grid; gap: 12px }
+#hmi .modal input { font-family: var(--f-mono); font-size: 28px; padding: 6px 10px; background: #13151D; color: #fff; border: 1px solid #8C93A3; border-radius: 6px; width: 100% }
+#hmi .modal .err { color: #FF8A80; font-size: 13px; min-height: 18px }
+#hmi .offline { position: absolute; inset: 52px 0 0 0; background: rgba(15,16,22,.86); display: flex; align-items: center; justify-content: center;
+  font-size: 24px; color: #FF8A80; z-index: 4; text-align: center; font-family: var(--f-head) }
+
+/* ---------- thiết bị ảo ---------- */
+.dev { border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: grid; gap: 10px; background: var(--panel) }
+.dev-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap }
+.face { background: var(--face); border-radius: 6px; padding: 10px 14px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; color: #9AA1AE; font-size: 11px }
+.seg { font-family: var(--f-mono); font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: .04em; font-variant-numeric: tabular-nums }
+.seg.r { color: var(--seg-red) } .seg.g { color: var(--seg-green); font-size: 24px } .seg.a { color: var(--seg-amber) }
+.face .led { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3A3D44; margin-right: 4px }
+.face .led.on { background: var(--seg-red) } .face .led.on.g { background: var(--seg-green) }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; align-items: center }
+
+/* ---------- theo dõi ---------- */
+.steps { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { font-family: var(--f-mono); font-size: 12px; padding: 3px 8px; border-radius: 3px; background: var(--chip); color: var(--muted); border: 1px solid var(--line) }
+.chip.on { background: var(--accent); color: #fff; border-color: var(--accent) }
+.chip.ok.on { background: var(--ok); border-color: var(--ok) } .chip.bad.on { background: var(--bad); border-color: var(--bad) }
+.regs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px }
+.reg { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; border-bottom: 1px dashed var(--line); padding: 2px 0 }
+.reg span:first-child { color: var(--muted) }
+.scroll { overflow-x: auto }
+table.t2 { border-collapse: collapse; width: 100%; font-size: 12.5px }
+table.t2 th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line); padding: 4px 8px; white-space: nowrap }
+table.t2 td { border-bottom: 1px solid var(--line); padding: 3px 8px; white-space: nowrap }
+.log { font-family: var(--f-mono); font-size: 12px; display: grid; gap: 1px; max-height: 260px; overflow: auto }
+.log .x { color: var(--bad) } .log .o { color: var(--ok) }
+details summary { cursor: pointer; color: var(--accent) }
+pre.src { font-family: var(--f-mono); font-size: 11.5px; max-height: 360px; overflow: auto; background: var(--chip); padding: 10px; border-radius: 4px }
+.bad-txt { color: var(--bad) }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Mô phỏng HMI–PLC NHG</h1>
+      <div class="note" id="hdrnote">PLC ảo chạy <b>đúng danh sách lệnh IL</b> trong <span class="mono">PLC/CHUONG_TRINH_PLC.md</span> (bản sửa 05/12/2026 09:05). HMI theo <span class="mono">HMI/THIET_KET_HMI.docx</span>. TK4M, NZ100 và cảm biến áp là thiết bị ảo trên Modbus RTU / 4–20 mA.</div>
+    </div>
+    <div class="row">
+      <label class="lab" data-dyn>Ngôn ngữ / 语言
+        <select id="lang"><option value="vi">Tiếng Việt</option><option value="zh">中文</option></select></label>
+      <span class="small" id="scaninfo" data-dyn>—</span>
+    </div>
+  </header>
+  <div class="warnline" id="warn"><b>Chỉ để tập vận hành và thử logic.</b> Không dùng nghiệm thu (<span class="mono">muctieu.md</span>). Thanh ghi TK4M 0x03E8–0x03EB, NZ100 0x2001 / 0x3000, thứ tự byte mã đơn, thời gian trả lời NZ100 ở đây đều theo giả định của chương trình: <b>CHƯA XÁC MINH</b> trên thiết bị thật. TK4M, NZ100 chỉ có điện sau START (chủ dự án xác nhận 27/11/2026); cảm biến áp lấy nguồn tủ giám sát nên luôn đọc được (giả định theo bản vẽ). Nhiệt độ lò là mô hình đơn giản, không phải đặc tính lò thật.</div>
+
+  <div class="grid-main">
+    <div class="col">
+      <div class="hmi-shell">
+        <div class="hmi-box" id="hmibox">
+          <div id="hmi">
+            <div class="a bar"><span id="hmititle" data-dyn>YÊU CẦU TẠO ĐƠN</span></div>
+            <div class="a conn"><span class="hl red blink" data-lamp="M124"></span>MẤT KẾT NỐI</div>
+
+            <!-- Màn 1 -->
+            <div class="scr" data-scr="1" data-title="YÊU CẦU TẠO ĐƠN">
+              <div class="a t big" style="left:60px;top:68px">CHƯA CÓ ĐƠN HÀNG NÀO</div>
+              <div class="a t dim" style="left:60px;top:108px">Bấm nút bên dưới để khai báo đơn hàng mới</div>
+              <div class="a hb blue" style="left:250px;top:150px;width:300px;height:64px" data-setbit="M100" data-vis="M10">TẠO ĐƠN</div>
+              <div class="a hb green" style="left:250px;top:226px;width:300px;height:50px" data-goto="6">LỊCH SỬ ĐƠN</div>
+              <div class="a t" style="left:250px;top:290px"><span class="hl" data-lamp="M135"></span>MÁY CÓ ĐIỆN (M135)</div>
+              <div class="a hb violet" style="left:250px;top:323px;width:300px;height:40px" data-goto="3" data-vis="M31">VÀO ĐƠN ĐANG CHẠY</div>
+              <div class="a hb violet" style="left:250px;top:323px;width:300px;height:40px" data-goto="2" data-vis="M11|M12">VÀO TẠO ĐƠN</div>
+              <div class="a hb grey" style="left:680px;top:368px;width:110px;height:50px" data-goto="4">CÀI ĐẶT</div>
+            </div>
+
+            <!-- Màn 2 -->
+            <div class="scr" data-scr="2" data-title="POP-UP TẠO ĐƠN" hidden>
+              <div class="a card" style="left:20px;top:6px;width:760px;height:414px"></div>
+              <div class="a fld" style="left:40px;top:16px;width:350px;height:50px" data-ascentry="D300" data-name="MÃ ĐƠN (16 ký tự)"><div class="k">MÃ ĐƠN · D300–D307</div><div class="v" data-ascii="D300"></div></div>
+              <div class="a fld" style="left:410px;top:16px;width:350px;height:50px" data-entry="D312" data-dec="0" data-dw="1" data-max="99999999" data-name="ID NGƯỜI VẬN HÀNH (tối đa 8 chữ số)"><div class="k">ID NGƯỜI VẬN HÀNH · D312–D313 (32 bit, tối đa 8 số)</div><div class="v" data-show="D312" data-dw="1"></div></div>
+              <div class="a fld" style="left:40px;top:74px;width:350px;height:50px" data-entry="D308" data-dec="0" data-name="SV1 TK TRÊN °C"><div class="k">SV1 TK TRÊN °C · D308</div><div class="v" data-show="D308"></div></div>
+              <div class="a fld" style="left:410px;top:74px;width:350px;height:50px" data-entry="D309" data-dec="0" data-name="SV2 TK DƯỚI °C"><div class="k">SV2 TK DƯỚI °C · D309</div><div class="v" data-show="D309"></div></div>
+              <div class="a fld" style="left:40px;top:132px;width:350px;height:50px" data-entry="D310" data-dec="0" data-max="2000" data-name="TỐC ĐỘ (0–2000)"><div class="k">TỐC ĐỘ (thang máy 0–2000) · D310</div><div class="v" data-show="D310"></div></div>
+              <div class="a fld" style="left:410px;top:132px;width:350px;height:50px" data-entry="D311" data-dec="0" data-max="150" data-name="ÁP SUẤT psi (0–150)"><div class="k">ÁP SUẤT psi · D311</div><div class="v" data-show="D311"></div></div>
+              <div class="a t dim" style="left:40px;top:200px" data-vis="M11">Nhập đủ 6 ô (lớn hơn 0) để hiện XÁC NHẬN. Chạy lại đơn cũ: chỉ cần nhập ID.</div>
+              <div class="a t dim" style="left:40px;top:200px" data-vis="M12">Đọc lại đơn rồi bấm XÁC NHẬN</div>
+              <div class="a hb green" style="left:100px;top:348px;width:260px;height:58px" data-setbit="M101" data-vis="M12">XÁC NHẬN</div>
+              <div class="a hb red" style="left:440px;top:348px;width:260px;height:58px" data-setbit="M103" data-vis="M11|M12">HỦY</div>
+            </div>
+
+            <!-- Màn 3 -->
+            <div class="scr" data-scr="3" data-title="ĐƠN ĐANG CHẠY" hidden>
+              <div class="a t dim" style="left:20px;top:22px">MÃ ĐƠN</div><div class="a disp s" style="left:80px;top:16px;width:240px;height:30px;justify-content:flex-start" data-ascii="D500"></div>
+              <div class="a t dim" style="left:338px;top:22px">SỐ ĐƠN</div><div class="a disp s" style="left:395px;top:16px;width:80px;height:30px" data-show="D517"></div>
+              <div class="a t dim" style="left:490px;top:22px">TRẠNG THÁI</div><div class="a disp s" style="left:570px;top:16px;width:50px;height:30px" data-show="D516"></div>
+              <div class="a t dim" style="left:636px;top:22px">ID</div><div class="a disp s" style="left:660px;top:16px;width:130px;height:30px" data-show="D512" data-dw="1"></div>
+              <div class="a t dim" style="left:570px;top:50px">0 không · 2 chạy · 3 xong</div>
+              <div class="a t dim" style="left:110px;top:58px">SV1 TK TRÊN °C</div><div class="a t dim" style="left:275px;top:58px">SV2 TK DƯỚI °C</div>
+              <div class="a t dim" style="left:440px;top:58px">TỐC ĐỘ (0–2000)</div><div class="a t dim" style="left:605px;top:58px">ÁP SUẤT psi</div>
+              <div class="a t" style="left:20px;top:95px">ĐẶT</div>
+              <div class="a disp" style="left:110px;top:78px;width:155px;height:52px" data-show="D508"></div>
+              <div class="a disp" style="left:275px;top:78px;width:155px;height:52px" data-show="D509"></div>
+              <div class="a disp" style="left:440px;top:78px;width:155px;height:52px" data-show="D510"></div>
+              <div class="a disp" style="left:605px;top:78px;width:155px;height:52px" data-show="D511"></div>
+              <div class="a t" style="left:20px;top:165px">THỰC</div>
+              <div class="a disp" style="left:110px;top:148px;width:155px;height:52px" data-show="D400"></div>
+              <div class="a disp" style="left:275px;top:148px;width:155px;height:52px" data-show="D404"></div>
+              <div class="a disp" style="left:440px;top:148px;width:155px;height:52px" data-show="D408"></div>
+              <div class="a disp" style="left:605px;top:148px;width:155px;height:52px" data-show="D411"></div>
+              <div class="a t dim" style="left:440px;top:212px">TT BIẾN TẦN</div><div class="a disp s" style="left:520px;top:206px;width:60px;height:28px" data-show="D409"></div>
+              <div class="a t dim" style="left:590px;top:212px">1/2 chạy · 3 dừng</div>
+              <div class="a t" style="left:20px;top:212px"><span class="hl" data-lamp="M135"></span>MÁY CÓ ĐIỆN (M135)</div>
+              <div class="a t" style="left:220px;top:212px"><span class="hl" data-lamp="M130"></span>MÁY CHẠY (M130)</div>
+              <div class="a t dim" style="left:20px;top:250px">ĐỐI CHIẾU VỚI ĐƠN · ĐÚNG XANH / SAI ĐỎ</div>
+              <div class="a t" style="left:20px;top:280px"><span class="hl" data-lamp="M140"></span>NHIỆT SV</div>
+              <div class="a t" style="left:150px;top:280px"><span class="hl" data-lamp="M141"></span>TỐC ĐỘ</div>
+              <div class="a t" style="left:280px;top:280px"><span class="hl" data-lamp="M142"></span>ÁP SUẤT</div>
+              <div class="a t" style="left:20px;top:314px"><span class="hl" data-lamp="M143"></span>PV LÊN SV</div>
+              <div class="a t" style="left:150px;top:314px"><span class="hl" data-lamp="M109"></span>TỔNG (M109)</div>
+              <div class="a hb red hold" style="left:540px;top:298px;width:220px;height:62px" data-hold="M102" data-vis="M31">HOÀN TẤT<br><span style="font-size:12px;font-weight:400">giữ 2 giây</span><i></i></div>
+              <div class="a hb grey" style="left:680px;top:368px;width:110px;height:50px" data-goto="4">CÀI ĐẶT</div>
+            </div>
+
+            <!-- Màn 4 -->
+            <div class="scr" data-scr="4" data-title="CÀI ĐẶT &amp; CHẨN ĐOÁN" hidden>
+              <div class="a t dim" style="left:20px;top:8px">CẤU HÌNH</div>
+              <div class="a fld" style="left:20px;top:28px;width:240px;height:44px" data-entry="D560" data-dec="0" data-name="Thang áp suất psi (D560)"><div class="k">THANG ÁP psi · D560</div><div class="v" style="font-size:18px" data-show="D560"></div></div>
+              <div class="a fld" style="left:20px;top:78px;width:240px;height:44px" data-entry="D561" data-dec="0" data-name="Dung sai nhiệt °C (D561)"><div class="k">DUNG SAI NHIỆT °C · D561</div><div class="v" style="font-size:18px" data-show="D561"></div></div>
+              <div class="a fld" style="left:20px;top:128px;width:240px;height:44px" data-entry="D562" data-dec="0" data-name="Dung sai tốc độ, thang 0–2000 (D562)"><div class="k">DUNG SAI TỐC ĐỘ · D562</div><div class="v" style="font-size:18px" data-show="D562"></div></div>
+              <div class="a fld" style="left:20px;top:178px;width:240px;height:44px" data-entry="D563" data-dec="0" data-name="Dung sai áp suất psi (D563)"><div class="k">DUNG SAI ÁP psi · D563</div><div class="v" style="font-size:18px" data-show="D563"></div></div>
+              <div class="a fld" style="left:20px;top:228px;width:240px;height:44px" data-entry="D564" data-dec="0" data-name="PV thấp hơn SV tối đa °C (D564)"><div class="k">PV THẤP HƠN SV TỐI ĐA °C · D564</div><div class="v" style="font-size:18px" data-show="D564"></div></div>
+
+              <div class="a t dim" style="left:280px;top:8px">CÔNG TẮC KIỂM TRA</div>
+              <div class="a t" style="left:280px;top:38px"><span class="hl" data-lamp="M520"></span>SV khớp đơn</div>
+              <div class="a hb sm green" style="left:430px;top:32px;width:50px;height:32px" data-setbit="M520">BẬT</div><div class="a hb sm grey" style="left:486px;top:32px;width:50px;height:32px" data-rstbit="M520">TẮT</div>
+              <div class="a t" style="left:280px;top:88px"><span class="hl" data-lamp="M521"></span>PV lên tới SV</div>
+              <div class="a hb sm green" style="left:430px;top:82px;width:50px;height:32px" data-setbit="M521">BẬT</div><div class="a hb sm grey" style="left:486px;top:82px;width:50px;height:32px" data-rstbit="M521">TẮT</div>
+              <div class="a t" style="left:280px;top:138px"><span class="hl" data-lamp="M522"></span>Tốc độ</div>
+              <div class="a hb sm green" style="left:430px;top:132px;width:50px;height:32px" data-setbit="M522">BẬT</div><div class="a hb sm grey" style="left:486px;top:132px;width:50px;height:32px" data-rstbit="M522">TẮT</div>
+              <div class="a t" style="left:280px;top:188px"><span class="hl" data-lamp="M523"></span>Áp suất</div>
+              <div class="a hb sm green" style="left:430px;top:182px;width:50px;height:32px" data-setbit="M523">BẬT</div><div class="a hb sm grey" style="left:486px;top:182px;width:50px;height:32px" data-rstbit="M523">TẮT</div>
+
+              <div class="a t dim" style="left:560px;top:8px">LỖI / TRẠNG THÁI</div>
+              <div class="a t" style="left:560px;top:32px"><span class="hl red" data-lamp="M120"></span>TK trên (M120)</div>
+              <div class="a t" style="left:560px;top:62px"><span class="hl red" data-lamp="M121"></span>TK dưới (M121)</div>
+              <div class="a t" style="left:560px;top:92px"><span class="hl red" data-lamp="M122"></span>Biến tần (M122)</div>
+              <div class="a t" style="left:560px;top:122px"><span class="hl red" data-lamp="M123"></span>Áp suất (M123)</div>
+              <div class="a t" style="left:560px;top:152px"><span class="hl red" data-lamp="M124"></span>Mất kết nối (M124)</div>
+              <div class="a t" style="left:560px;top:182px"><span class="hl" data-lamp="M130"></span>Máy chạy (M130)</div>
+              <div class="a t dim" style="left:560px;top:216px">ĐẾM LỖI D420 · D421 · D422</div>
+              <div class="a disp s" style="left:560px;top:238px;width:66px;height:28px" data-show="D420"></div>
+              <div class="a disp s" style="left:632px;top:238px;width:66px;height:28px" data-show="D421"></div>
+              <div class="a disp s" style="left:704px;top:238px;width:66px;height:28px" data-show="D422"></div>
+
+              <div class="a t dim" style="left:20px;top:290px">CHỈNH GIỜ · năm (00–99) · thứ (1 = T2 … 7 = CN) · tháng · ngày · giờ · phút · giây</div>
+              <div class="a fld" style="left:20px;top:312px;width:62px;height:44px" data-entry="D565" data-dec="0" data-name="Năm (00–99)"><div class="k">NĂM</div><div class="v" style="font-size:18px" data-show="D565"></div></div>
+              <div class="a fld" style="left:88px;top:312px;width:62px;height:44px" data-entry="D566" data-dec="0" data-name="Thứ (1 = T2 … 7 = CN)"><div class="k">THỨ</div><div class="v" style="font-size:18px" data-show="D566"></div></div>
+              <div class="a fld" style="left:156px;top:312px;width:62px;height:44px" data-entry="D567" data-dec="0" data-name="Tháng"><div class="k">THÁNG</div><div class="v" style="font-size:18px" data-show="D567"></div></div>
+              <div class="a fld" style="left:224px;top:312px;width:62px;height:44px" data-entry="D568" data-dec="0" data-name="Ngày"><div class="k">NGÀY</div><div class="v" style="font-size:18px" data-show="D568"></div></div>
+              <div class="a fld" style="left:292px;top:312px;width:62px;height:44px" data-entry="D569" data-dec="0" data-name="Giờ"><div class="k">GIỜ</div><div class="v" style="font-size:18px" data-show="D569"></div></div>
+              <div class="a fld" style="left:360px;top:312px;width:62px;height:44px" data-entry="D570" data-dec="0" data-name="Phút"><div class="k">PHÚT</div><div class="v" style="font-size:18px" data-show="D570"></div></div>
+              <div class="a fld" style="left:428px;top:312px;width:62px;height:44px" data-entry="D571" data-dec="0" data-name="Giây"><div class="k">GIÂY</div><div class="v" style="font-size:18px" data-show="D571"></div></div>
+              <div class="a hb sm blue" style="left:500px;top:312px;width:100px;height:44px" data-setbit="M104">GHI GIỜ</div>
+              <div class="a t dim" style="left:20px;top:366px" id="hmiclock" data-dyn>Giờ PLC: —</div>
+              <div class="a hb grey" style="left:560px;top:368px;width:110px;height:50px" data-goto="5">LỊCH SỬ</div>
+              <div class="a hb grey" style="left:680px;top:368px;width:110px;height:50px" data-goto="back">QUAY LẠI</div>
+            </div>
+
+            <!-- Màn 5 -->
+            <div class="scr" data-scr="5" data-title="LỊCH SỬ" hidden>
+              <div class="a t dim" style="left:20px;top:10px">ĐÃ GHI (D591)</div><div class="a disp s" style="left:115px;top:4px;width:70px;height:26px" data-show="D591"></div>
+              <div class="a t dim" style="left:200px;top:10px">Hàng 0 là sự kiện mới nhất · giữ 19 sự kiện gần nhất</div>
+              <div class="a hb sm grey" style="left:690px;top:2px;width:100px;height:30px" data-goto="back">QUAY LẠI</div>
+              <div class="a" style="left:8px;top:36px;width:784px"><table class="ls" id="lstable"></table></div>
+            </div>
+
+            <!-- Màn 6–9: LỊCH SỬ ĐƠN, 4 trang × 10 đơn (sinh bằng script bên dưới) -->
+            <div id="libscreens"></div>
+
+            <div class="offline" id="hmioff" hidden>KHÔNG LIÊN LẠC ĐƯỢC PLC<br><span style="font-size:15px;color:#C9CFDA">PLC đang mất điện</span></div>
+            <div class="modal" id="modal" hidden>
+              <div class="box">
+                <div class="t" id="mname" style="font-size:16px" data-dyn>—</div>
+                <input id="minput" type="text" autocomplete="off">
+                <div class="err" id="merr" data-dyn></div>
+                <div style="display:flex;gap:10px;justify-content:flex-end">
+                  <div class="hb grey" style="width:120px;height:44px;position:static" id="mcancel">HỦY</div>
+                  <div class="hb blue" style="width:120px;height:44px;position:static" id="mok">OK</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row small">
+        <span>HMI SK-070QE ảo · Màn <b id="scrno" data-dyn>1</b></span>
+        <button class="btn" id="hmireboot" type="button">Khởi động lại HMI</button>
+        <span>Chuyển màn theo bit chỉ khi bit đổi (SKTOOL 6.2 tr. 375). Không mô phỏng mật khẩu User Level.</span>
+      </div>
+
+      <div class="panel">
+        <h2>Tủ điện và máy</h2>
+        <div class="grid3">
+          <div style="display:grid;gap:10px">
+            <h3>PLC DVP12SE11R</h3>
+            <div class="row">
+              <button class="btn" id="pwr" type="button">Cắt điện PLC</button>
+              <button class="btn" id="newplc" type="button">PLC mới (xóa bộ nhớ)</button>
+            </div>
+            <div class="row">
+              <span class="lab"><span class="lamp" id="lpwr"></span>Nguồn</span>
+              <span class="lab"><span class="lamp amber" id="ly2"></span>Y2 đèn mất kết nối</span>
+            </div>
+            <div class="small">Từ S15 PLC không nối gì vào mạch START / STOP của máy (bỏ K1, K2).</div>
+          </div>
+          <div style="display:grid;gap:10px">
+            <h3>Nút trên máy</h3>
+            <div class="row">
+              <button class="btn big go" id="mstart" type="button">START</button>
+              <button class="btn big stop" id="mstop" type="button">STOP</button>
+            </div>
+            <div class="row">
+              <span class="lab"><span class="lamp" id="lrun"></span>Máy chạy · TK4M, NZ100 có điện</span>
+            </div>
+            <div class="small" id="machmsg" data-dyn>Theo máy thật: bấm START thì TK4M, biến tần mới có điện và máy chạy luôn; STOP cắt điện cả hai.</div>
+          </div>
+          <div style="display:grid;gap:10px">
+            <h3>Tiện ích</h3>
+            <button class="btn" id="matchorder" type="button">Chỉnh máy khớp đơn</button>
+            <label class="lab">Tốc độ nhiệt
+              <select id="speed"><option value="1">×1</option><option value="5" selected>×5</option><option value="20">×20</option></select></label>
+            <div class="small" id="matchmsg" data-dyn>Đặt SV hai TK4M, tần số NZ100 và áp suất theo đơn đang có.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h2>Thiết bị ảo trên COM3 / module analog</h2>
+        <div id="devs" style="display:grid;gap:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Bên trong PLC</h2>
+    <div>
+      <div class="small" style="margin-bottom:4px">Bước GRAFCET</div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div>
+      <div class="small" style="margin-bottom:4px">Cờ</div>
+      <div class="steps" id="flags"></div>
+    </div>
+    <div class="regs" id="regs"></div>
+  </div>
+
+  <div class="grid-main">
+    <div class="panel">
+      <h2>Lịch sử trong PLC (D2000–D2455)</h2>
+      <div class="scroll"><table class="t2" id="hist"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Đường truyền COM3 (Modbus RTU 9600 8N1)</h2>
+      <div class="log" id="mblog"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Chương trình đang chạy</h2>
+    <div id="proginfo" class="small"></div>
+    <details><summary>Xem danh sách lệnh lấy từ CHUONG_TRINH_PLC.md</summary><pre class="src" id="srcview"></pre></details>
+  </div>
+</div>
+
+<script type="text/plain" id="il-src">
+LD    M1002
+MOV   H87    D1120      ; 9600, 8 bit, EVEN, 1 stop
+MOV   K1     D1121      ; PLC trạm 1 trên COM2
+SET   M1120             ; giữ cấu hình COM2
+SET   M1143             ; COM2 chế độ RTU
+LD    M1002
+MOV   H81    D1109      ; 9600, 8 bit, NONE, 1 stop
+SET   M1136             ; giữ cấu hình COM3
+SET   M1320             ; COM3 chế độ RTU
+MOV   K100   D1252      ; chờ trả lời tối đa 100 ms
+LD    M1002
+ZRST  M136   M139      ; S15: chưa có điện, chưa lấy tham chiếu thật (thay ZRST M1 M2)
+ZRST  M10    M12
+ZRST  M30    M32
+ZRST  M100   M104
+ZRST  M160   M161
+RST   M162             ; S15 (thay RST M170)
+RST   M200
+RST   M131
+RST   M133             ; S8
+RST   M134             ; S8
+ZRST  M180   M182          ; S12: hủy việc lưu đơn dở dang
+MOV   K0     D596          ; S12: bỏ lựa chọn CHẠY LẠI còn sót (D596 thuộc vùng chốt)
+RST   M125
+MOV   K0     D200
+MOV   K3     D420      ; S15: coi như máy tắt (≥ 3 lỗi) tới khi có trạm trả lời
+MOV   K3     D421
+MOV   K3     D422
+SET   M0
+LD    M1002
+AND<> D599   H0A55B
+MOV   K145   D560      ; S13: thang đo áp suất 145 psi (cảm biến 0–10 bar)
+MOV   K3     D561      ; dung sai nhiệt độ ±3°C
+MOV   K20    D562      ; S13: dung sai tốc độ ±20 (thang 0–2000, = 0,5 Hz)
+MOV   K5     D563      ; S13: dung sai áp suất ±5 psi
+MOV   K5     D564      ; PV thấp hơn SV tối đa 5°C
+SET   M520
+RST   M521             ; S15: tắt phép "PV lên tới SV" (PV chỉ tăng sau START)
+SET   M522
+SET   M523
+MOV   K0     D591
+ZRST  D500   D523      ; S4: xóa đơn hiện hành, D516 trạng thái, D517 STT, tham chiếu
+ZRST  D2000  D2455     ; S4, S11: xóa lịch sử (19 × 24 từ)
+ZRST  D2500  D2979     ; S12: xóa LỊCH SỬ ĐƠN (40 × 12 từ)
+MOV   K0     D595      ; S12: chưa có đơn nào
+MOV   H0A55B D599      ; đánh dấu đã nạp mặc định (S12: đổi từ H0A55A để PLC đã nạp bản cũ tự xóa lại vùng nhớ theo cấu trúc mới)
+LD    M1000
+ANI   M210
+TMR   T30    K20       ; 20 × 100 ms = 2 s
+
+LD    T30
+ANI   M210
+TO    K0     K1    H0FFA   K1   ; CR#1: CH1 mode 2 (4–20mA→0–4000), CH2/3/4 tắt
+SET   M210
+LD    M1000
+TRD   D600             ; D600 năm, D601 thứ, D602 tháng, D603 ngày, D604 giờ, D605 phút, D606 giây
+
+LD    M104
+TWR   D565             ; chỉnh giờ theo D565–D571 (năm, thứ, tháng, ngày, giờ, phút, giây)
+RST   M104
+LD    M1000
+ANI   T20
+TMR   T20    K5        ; 5 × 100 ms = 0,5 s
+
+LD    T20
+AND=  D200   K0
+AND   M210             ; S7: chỉ chạy bus sau khi module analog đã cấu hình (2 s sau RUN)
+MOV   K1     D200      ; bắt đầu chu kỳ
+; 11a — bật cờ gửi 1 lần (cờ trước)
+LD=   D200   K1
+ANI   M200
+SET   M1316             ; gửi trên COM3
+SET   M200              ; đang chờ trả lời
+
+LD=   D200   K1
+AND   M200
+AND   M1318             ; nhận xong
+RST   M1318
+RST   M200
+RST   T23               ; xóa bộ định thời chờ (S3)
+MOV   K0     D420       ; xóa đếm lỗi TK1
+SET   M133              ; S8: đã đọc được TK trên
+MOV   K2     D200
+
+LD=   D200   K1
+AND   M200
+AND   M1319             ; lỗi / quá thời gian
+RST   M1319
+MOV   K0     D1253      ; xóa mã lỗi
+RST   M200
+RST   T23
+INC   D420
+MOV   K2     D200
+
+; 11b — giữ MODRW suốt bước (lệnh sau)
+LD=   D200   K1
+MODRW K1  H4  H3E8  D400  K4   ; đọc 4 từ từ 0x03E8: PV(0x03E8), ..., SV(0x03EB) → D400, D403
+LD=   D200   K2
+ANI   M200
+SET   M1316
+SET   M200
+
+LD=   D200   K2
+AND   M200
+AND   M1318
+RST   M1318
+RST   M200
+RST   T23
+MOV   K0     D421
+SET   M134              ; S8: đã đọc được TK dưới
+MOV   K3     D200
+
+LD=   D200   K2
+AND   M200
+AND   M1319
+RST   M1319
+MOV   K0     D1253
+RST   M200
+RST   T23
+INC   D421
+MOV   K3     D200
+
+LD=   D200   K2
+MODRW K2  H4  H3E8  D404  K4
+LD=   D200   K3
+ANI   M200
+SET   M1316
+SET   M200
+
+LD=   D200   K3
+AND   M200
+AND   M1318
+RST   M1318
+RST   M200
+RST   T23
+MOV   K0     D422
+SET   M131             ; đã đọc biến tần ít nhất 1 lần
+MUL   D436   K4     D434   ; S13: ×0,1 Hz → thang máy 0–2000 (×4; 500 = 50,0 Hz → 2000)
+MOV   D434   D408
+MOV   K4     D200
+
+LD=   D200   K3
+AND   M200
+AND   M1319
+RST   M1319
+MOV   K0     D1253
+RST   M200
+RST   T23
+INC   D422
+MOV   K4     D200
+
+LD=   D200   K3
+MODRW K3  H3  H2001  D436  K1   ; raw tần số ×0,1 Hz vào D436 (S6) (CẦN ĐỐI CHIẾU DATASHEET NZ100)
+LD=   D200   K4
+ANI   M200
+SET   M1316
+SET   M200
+
+LD=   D200   K4
+AND   M200
+AND   M1318
+RST   M1318
+RST   M200
+RST   T23
+MOV   K0     D422
+MOV   K5     D200
+
+LD=   D200   K4
+AND   M200
+AND   M1319
+RST   M1319
+MOV   K0     D1253
+RST   M200
+RST   T23
+INC   D422
+MOV   K5     D200
+
+LD=   D200   K4
+MODRW K3  H3  H3000  D409  K1   ; trạng thái: 1/2 chạy, 3 dừng (CẦN ĐỐI CHIẾU)
+LD=   D200   K5
+FROM  K0  K6  D410  K1   ; CR#6 = giá trị trung bình CH1 (4mA→0, 20mA→4000)
+
+LD=   D200   K5
+LD<   D410   K-200
+OR>   D410   K4200
+ANB
+SET   M123             ; tín hiệu ngoài tầm → đứt dây / hỏng cảm biến
+
+LD=   D200   K5
+AND<= D410   K4200
+AND>= D410   K-200
+RST   M123
+MUL   D410   D560   D430   ; D430,D431 = raw × thang đo
+DDIV  D430   K4000  D432   ; D432 = raw × thang / 4000 (áp suất psi)
+MOV   D432   D411
+
+LD=   D200   K5
+MOV   K0     D200      ; hết chu kỳ
+LD>   D420   K100
+MOV   K100   D420
+LD>   D421   K100
+MOV   K100   D421
+LD>   D422   K100
+MOV   K100   D422
+LD    M200
+TMR   T23    K10       ; 1 s
+LD    T23
+SET   M1319            ; ép sang nhánh lỗi của bước đang chờ
+LD<   D420   K3
+OR<   D421   K3
+OR<   D422   K3
+OUT   M135             ; ít nhất 1 trạm RS485 còn trả lời = máy đã START, thiết bị có điện
+LDI   M135
+RST   M131
+RST   M133
+RST   M134
+ZRST  M137   M139
+ZRST  D400   D409      ; PV, SV, tốc độ, trạng thái về 0 (không hiện số cũ khi thiết bị mất điện)
+LD    M135
+ANI   M136
+MOV   K0     D420
+MOV   K0     D421
+MOV   K0     D422
+SET   M136             ; nhớ "máy đang có điện"
+
+LDI   M135
+RST   M136
+LD>=  D420   K3
+LD=   D421   K0
+OR=   D422   K0
+ANB
+SET   M120             ; TK trên im trong khi TK dưới hoặc biến tần vẫn trả lời
+LD=   D420   K0
+ORI   M135
+RST   M120             ; TK trên trả lời lại, hoặc máy tắt
+
+LD>=  D421   K3
+LD=   D420   K0
+OR=   D422   K0
+ANB
+SET   M121
+LD=   D421   K0
+ORI   M135
+RST   M121
+
+LD>=  D422   K3
+LD=   D420   K0
+OR=   D421   K0
+ANB
+SET   M122
+LD=   D422   K0
+ORI   M135
+RST   M122
+LD    M120
+OR    M121
+OR    M122
+OR    M123
+OUT   M124             ; MẤT KẾT NỐI tổng hợp
+
+LD    M124
+ANI   M125
+MOV   K8     D150      ; sự kiện MẤT KẾT NỐI
+CALL  P10
+SET   M125
+
+LDI   M124
+AND   M125
+AND   M135             ; S15: chỉ ghi "kết nối lại" khi máy còn điện
+MOV   K9     D150      ; sự kiện KẾT NỐI LẠI
+CALL  P10
+RST   M125
+
+LDI   M135             ; S15: máy tắt trong lúc đang mất kết nối → khép lại, không ghi (sự kiện 12 ghi việc máy dừng)
+AND   M125
+RST   M125
+
+LD    M124
+OUT   Y2               ; đèn báo trên tủ
+LD    M131
+ANI   M122
+AND<> D409   K3
+OUT   M130             ; đã đọc biến tần, không mất kết nối, trạng thái ≠ dừng (1/2 = chạy)
+LD    M130
+ANI   M132
+AND   M31              ; chỉ ghi khi đang giám sát một đơn
+MOV   K11    D150
+CALL  P10
+SET   M132
+
+LDI   M130
+AND   M132
+ANI   M122             ; S9: mất kết nối biến tần thì chưa ghi "máy dừng"
+MOV   K12    D150
+CALL  P10
+RST   M132
+; có đơn đang giám sát → tiếp tục giám sát
+LD    M0
+AND=  D516   K2       ; S17: bỏ nhánh D516 = 1 (từ S15 không còn trạng thái 1)
+SET   M160            ; đánh dấu vào G3 do có điện lại
+SET   M30
+RST   M0
+
+; còn lại (0 chưa có đơn, 3 đơn trước đã xong) → chờ tạo đơn
+LD    M0
+ZRST  D300   D313     ; xóa đơn nháp cũ
+SET   M10
+RST   M0
+LD    M12
+AND   M103
+RST   M103
+SET   M10
+RST   M12
+LDI   M12
+RST   M101
+LDI   M10
+OR>   D596   D595
+OR<   D596   K0
+MOV   K0     D596
+LD    M12
+AND   M101
+RST   M101
+BMOV  D300   D500   K14 ; mã đơn + 4 thông số + ID 32 bit → đơn hiện hành (D500–D513)
+INC   D517              ; số thứ tự đơn
+MOV   K2     D516       ; S15: "đang giám sát" ngay (bỏ trạng thái 1 chờ đối chiếu)
+TRD   D600
+MOV   D600   D572       ; giờ bắt đầu đơn: năm
+BMOV  D602   D573   K5  ; tháng, ngày, giờ, phút, giây (bỏ D601 = thứ)
+MOV   D411   D523       ; S15: tham chiếu áp suất = áp đang đo
+ZRST  M137   M139       ; S15: lần đọc kế tiếp lấy SV, tốc độ thật làm tham chiếu (Network 63a)
+MOV   K0     D597       ; S12: bắt đầu so mã từ hàng 0
+SET   M180              ; S12: lưu đơn vào LỊCH SỬ ĐƠN (Khối 10)
+RST   M160              ; vào G3 từ G1 → bước M30 ghi sự kiện 1
+RST   M161
+SET   M30
+RST   M12
+LD    M11
+AND>  D300   K0
+AND>  D308   K0
+AND>  D309   K0
+AND>  D310   K0
+AND>  D311   K0
+DAND<> D312  K0         ; S10: ID 32 bit (D312, D313) khác 0 — bắt buộc có ID người vận hành (API 236, PM tr. 3-561)
+SET   M12
+RST   M11
+
+; hủy pop-up → về màn yêu cầu tạo đơn
+LD    M11
+AND   M103
+RST   M103
+SET   M10
+RST   M11
+LD    M10
+AND   M100
+RST   M100
+ZRST  D300   D313      ; xóa đơn nháp
+SET   M11
+RST   M10
+LD    M10
+AND>  D596   K0
+AND<= D596   D595
+SUB   D596   K1     D446   ; hàng = số trên HMI − 1
+MUL   D446   K12    D446   ; × 12 từ mỗi đơn (D446, D447)
+MOV   D446   E1
+BMOV  D2500E1 D300  K12    ; mã đơn + SV1, SV2, tốc độ, áp suất → đơn nháp
+MOV   K0     D312          ; xóa ID: người vận hành phải nhập lại
+MOV   K0     D313
+MOV   K0     D596
+SET   M11
+RST   M10
+LD    M1000
+SUB   D403   D508   D440   ; SV1 đọc về − SV1 đơn
+ABS   D440
+SUB   D407   D509   D441   ; SV2
+ABS   D441
+SUB   D408   D510   D442   ; tần số đặt − tốc độ đơn (so TẦN SỐ ĐẶT, không phải tần số ra)
+ABS   D442
+SUB   D411   D511   D443   ; áp suất
+ABS   D443
+SUB   D508   D400   D444   ; SV1 − PV1 (dương nếu chưa lên tới)
+SUB   D509   D404   D445   ; SV2 − PV2
+LD<=  D440   D561
+AND<= D441   D561
+OUT   M140             ; nhiệt độ SV đúng đơn
+
+LD<=  D442   D562
+OUT   M141             ; tốc độ đúng đơn
+
+LD<=  D443   D563
+OUT   M142             ; áp suất đúng đơn
+
+LD<=  D444   D564
+AND<= D445   D564
+OUT   M143             ; PV đã lên tới vùng SV
+LD    M140
+ORI   M520
+LD    M143
+ORI   M521
+ANB
+LD    M141
+ORI   M522
+ANB
+LD    M142
+ORI   M523
+ANB
+ANI   M124             ; không được mất kết nối
+OUT   M109
+LD    M31
+AND   M135             ; máy có điện
+AND   M133             ; đã đọc được cả 2 TK4M và biến tần
+AND   M134
+AND   M131
+ANI   M124             ; không đang mất kết nối (số đọc còn mới)
+ANI   M109             ; không khớp đơn
+TMR   T21    K100      ; 10 s
+
+LD    T21
+ANI   M162
+MOV   K10    D150      ; sự kiện NGOÀI PHẠM VI CHO PHÉP
+CALL  P10
+SET   M162
+
+LD    M109             ; khớp lại (hoặc hết đơn) thì lần sai sau được ghi tiếp
+ORI   M31
+RST   M162
+LD    M32
+TRD   D600
+MOV   D600   D578      ; giờ kết thúc: năm
+BMOV  D602   D579   K5 ; tháng, ngày, giờ, phút, giây (bỏ D601 = thứ)
+MOV   K3     D516      ; đơn hoàn tất
+MOV   K7     D150      ; sự kiện KẾT THÚC ĐƠN
+CALL  P10
+RST   M161
+RST   M160
+SET   M0
+RST   M32
+LD    M31
+AND   M102
+RST   M102
+SET   M32
+RST   M31
+; vào từ G0 → vừa có điện lại
+LD    M30
+ANI   M161
+AND   M160
+MOV   K13    D150
+CALL  P10
+SET   M161
+
+; vào từ G1 → đơn vừa tạo
+LD    M30
+ANI   M161
+ANI   M160
+MOV   K1     D150       ; S11: ID người vận hành đã có ở từ 22–23 của mọi bản ghi
+CALL  P10
+SET   M161
+LD    M30
+AND   M161
+SET   M31
+RST   M30
+LD    M133
+ANI   M137
+MOV   D403   D520      ; SV TK trên
+SET   M137
+
+LD    M134
+ANI   M138
+MOV   D407   D521      ; SV TK dưới
+SET   M138
+
+LD    M131
+ANI   M139
+MOV   D408   D522      ; tốc độ
+SET   M139
+LD    M31
+AND   M137             ; S15
+SUB   D403   D520   D450    ; |đọc − tham chiếu|
+ABS   D450
+SUB   D403   D460   D451    ; S16: |đọc − neo| (neo = giá trị lúc bắt đầu đứng yên)
+ABS   D451
+LD    M31
+AND   M137             ; S15
+AND>  D451   D561
+MOV   D403   D460
+RST   T24              ; xóa bộ định thời (PM tr. 3-15: RST dùng được cho T)
+LD    M31
+AND   M137             ; S15
+TMR   T24    K100      ; 100 × 100 ms = 10 s
+LD    M31
+AND   M137             ; S15
+AND   T24              ; S16: đã đứng yên 10 s
+AND>  D450   D561
+MOV   D520   D151       ; giá trị cũ
+MOV   D403   D152       ; giá trị mới (giá trị cuối sau khi vặn xong)
+MOV   K3     D150
+CALL  P10
+MOV   D403   D520       ; cập nhật tham chiếu
+LD    M31
+AND   M138             ; S15
+SUB   D407   D521   D450    ; |đọc − tham chiếu|
+ABS   D450
+SUB   D407   D461   D451    ; S16: |đọc − neo| (neo = giá trị lúc bắt đầu đứng yên)
+ABS   D451
+LD    M31
+AND   M138             ; S15
+AND>  D451   D561
+MOV   D407   D461
+RST   T25              ; xóa bộ định thời (PM tr. 3-15: RST dùng được cho T)
+LD    M31
+AND   M138             ; S15
+TMR   T25    K100      ; 100 × 100 ms = 10 s
+LD    M31
+AND   M138             ; S15
+AND   T25              ; S16: đã đứng yên 10 s
+AND>  D450   D561
+MOV   D521   D151       ; giá trị cũ
+MOV   D407   D152       ; giá trị mới (giá trị cuối sau khi vặn xong)
+MOV   K4     D150
+CALL  P10
+MOV   D407   D521       ; cập nhật tham chiếu
+LD    M31
+AND   M139             ; S15
+SUB   D408   D522   D450    ; |đọc − tham chiếu|
+ABS   D450
+SUB   D408   D462   D451    ; S16: |đọc − neo| (neo = giá trị lúc bắt đầu đứng yên)
+ABS   D451
+LD    M31
+AND   M139             ; S15
+AND>  D451   D562
+MOV   D408   D462
+RST   T26              ; xóa bộ định thời (PM tr. 3-15: RST dùng được cho T)
+LD    M31
+AND   M139             ; S15
+TMR   T26    K100      ; 100 × 100 ms = 10 s
+LD    M31
+AND   M139             ; S15
+AND   T26              ; S16: đã đứng yên 10 s
+AND>  D450   D562
+MOV   D522   D151       ; giá trị cũ
+MOV   D408   D152       ; giá trị mới (giá trị cuối sau khi vặn xong)
+MOV   K5     D150
+CALL  P10
+MOV   D408   D522       ; cập nhật tham chiếu
+LD    M31
+SUB   D411   D523   D450    ; |đọc − tham chiếu|
+ABS   D450
+SUB   D411   D463   D451    ; S16: |đọc − neo| (neo = giá trị lúc bắt đầu đứng yên)
+ABS   D451
+LD    M31
+AND>  D451   D563
+MOV   D411   D463
+RST   T27              ; xóa bộ định thời (PM tr. 3-15: RST dùng được cho T)
+LD    M31
+TMR   T27    K100      ; 100 × 100 ms = 10 s
+LD    M31
+AND   T27              ; S16: đã đứng yên 10 s
+AND>  D450   D563
+MOV   D523   D151       ; giá trị cũ
+MOV   D411   D152       ; giá trị mới (giá trị cuối sau khi vặn xong)
+MOV   K6     D150
+CALL  P10
+MOV   D411   D523       ; cập nhật tham chiếu
+LD>   D595   K40
+MOV   K40    D595
+LD<   D595   K0
+MOV   K0     D595
+LD    M180
+AND<  D597   D595
+MUL   D597   K12    D446   ; hàng × 12 (D446, D447)
+MOV   D446   E1
+LD    M180
+AND<  D597   D595
+AND=  D2500E1 D500
+AND=  D2501E1 D501
+AND=  D2502E1 D502
+AND=  D2503E1 D503
+AND=  D2504E1 D504
+AND=  D2505E1 D505
+AND=  D2506E1 D506
+AND=  D2507E1 D507
+BMOV  D508   D2508E1 K4    ; SV1, SV2, tốc độ, áp suất mới
+SET   M181
+LD    M180
+ANI   M181
+AND<  D597   D595
+INC   D597
+LD    M180
+ANI   M181
+AND>= D597   D595
+BMOV  D2500  D3920  K468   ; hàng 0–38 → vùng tạm (không chồng vùng, PM tr. 3-60)
+BMOV  D3920  D2512  K468   ; vùng tạm → hàng 1–39
+BMOV  D500   D2500  K12    ; đơn hiện hành (mã + 4 thông số) → hàng 0
+SET   M182
+SET   M181
+LD    M180
+AND   M182
+AND<  D595   K40
+INC   D595
+LD    M180
+AND   M181
+RST   M180
+ZRST  M181   M182
+FEND
+; nhãn P10
+LD    M1000
+TRD   D600
+BMOV  D2000  D3920  K432   ; S11: hàng 0–17 → vùng tạm (không chồng vùng, PM tr. 3-60)
+BMOV  D3920  D2024  K432   ;      vùng tạm → hàng 1–18 (bản ghi cũ nhất ở hàng 18 bị bỏ)
+MOV   D150   D2000         ; 0  mã sự kiện
+MOV   D517   D2001         ; 1  số thứ tự đơn
+MOV   D600   D2002         ; 2  năm
+MOV   D602   D2003         ; 3  tháng
+MOV   D603   D2004         ; 4  ngày
+MOV   D604   D2005         ; 5  giờ
+MOV   D605   D2006         ; 6  phút
+MOV   D606   D2007         ; 7  giây (bỏ D601 = thứ)
+MOV   D151   D2008         ; 8  giá trị cũ
+MOV   D152   D2009         ; 9  giá trị mới
+MOV   D408   D2010         ; 10 tần số
+MOV   D411   D2011         ; 11 áp suất
+MOV   D400   D2012         ; 12 TK1 PV
+MOV   D404   D2013         ; 13 TK2 PV
+BMOV  D500   D2014  K8     ; 14–21 mã đơn hiện hành
+MOV   D512   D2022         ; 22–23 ID người vận hành (32 bit)
+MOV   D513   D2023
+INC   D591
+MOV   K0     D151          ; xóa giá trị cũ/mới để sự kiện không-phải-thay-đổi ghi 0
+MOV   K0     D152
+
+SRET
+END
+</script>
+
+<script>
+"use strict";
+/* ================= BỘ NHỚ PLC ================= */
+const M = new Uint8Array(4096), D = new Int16Array(4400), Y = new Uint8Array(8), E = [0, 0, 0, 0, 0, 0, 0, 0];
+const T = Array.from({ length: 256 }, () => ({ ms: 0, done: false }));
+const MOD = { cr: new Int16Array(64) };           // DVP04AD-S2 module #0
+const i16 = v => (v << 16) >> 16;
+const plc = { power: true, first: true, dt: 0, scans: 0, err: '' };
+let rtcOffset = 0;
+
+/* ================= NGÔN NGỮ: TIẾNG VIỆT / 中文 (giản thể) ================= */
+let LANG = 'vi';
+try { if (localStorage.getItem('nhg-sim-lang') === 'zh') LANG = 'zh'; } catch (e) {}
+const ZH = {
+  // trang
+  'Mô phỏng HMI–PLC NHG': 'NHG HMI–PLC 仿真', 'HMI SK-070QE ảo · Màn': '虚拟 HMI SK-070QE · 画面', 'Khởi động lại HMI': '重启 HMI',
+  'Chuyển màn theo bit chỉ khi bit đổi (SKTOOL 6.2 tr. 375). Không mô phỏng mật khẩu User Level.': '位控制换画面仅在位变化时触发（SKTOOL 6.2 第 375 页）。不模拟 User Level 密码。',
+  'Tủ điện và máy': '电柜与机器', 'Cắt điện PLC': 'PLC 断电', 'Cấp điện PLC': 'PLC 通电', 'PLC mới (xóa bộ nhớ)': '新 PLC（清除内存）',
+  'Nguồn': '电源', 'Y2 đèn mất kết nối': 'Y2 连接中断灯',
+  'Từ S15 PLC không nối gì vào mạch START / STOP của máy (bỏ K1, K2).': '自 S15 起 PLC 不接入机器的 START / STOP 回路（取消 K1、K2）。',
+  'Nút trên máy': '机器按钮', 'Máy chạy · TK4M, NZ100 có điện': '机器运行 · TK4M、NZ100 通电',
+  'Theo máy thật: bấm START thì TK4M, biến tần mới có điện và máy chạy luôn; STOP cắt điện cả hai.': '与实际机器一致：按 START 后 TK4M、变频器才通电，机器立即运行；按 STOP 两者同时断电。',
+  'Đã bấm START: TK4M, biến tần có điện, máy chạy.': '已按 START：TK4M、变频器通电，机器运行。',
+  'Đã bấm STOP: máy dừng, TK4M và biến tần mất điện.': '已按 STOP：机器停止，TK4M 和变频器断电。',
+  'Tiện ích': '工具', 'Chỉnh máy khớp đơn': '按订单设定机器', 'Tốc độ nhiệt': '升温速度',
+  'Đặt SV hai TK4M, tần số NZ100 và áp suất theo đơn đang có.': '按当前订单设定两台 TK4M 的 SV、NZ100 频率和压力。',
+  'Chưa có đơn: nhập đơn trên HMI trước.': '尚无订单：请先在 HMI 上输入订单。',
+  'Thiết bị ảo trên COM3 / module analog': 'COM3 / 模拟量模块上的虚拟设备', 'TK4M trên': '上 TK4M', 'TK4M dưới': '下 TK4M',
+  'Trạm': '站号', 'Dao động ±': '波动 ±', 'Ép PV bằng tay': '手动强制 PV', 'Cắm RS485': '接上 RS485', 'PAR4 khớp COM3 (9600 8N1)': 'PAR4 与 COM3 一致 (9600 8N1)',
+  'Biến tần NZ100': '变频器 NZ100', 'Trạm (P702)': '站号 (P702)', 'TẦN SỐ ĐẶT Hz': '设定频率 Hz', 'TỐC ĐỘ MÁY (Hz × 40)': '机器速度 (Hz × 40)',
+  'Núm vặn (P101 = 3)': '旋钮 (P101 = 3)', 'Cảm biến áp M5256-C3079E-010BG → DVP04AD-S2 CH1': '压力传感器 M5256-C3079E-010BG → DVP04AD-S2 CH1',
+  'ÁP SUẤT bar': '压力 bar', 'DÒNG': '电流', 'CR#6 dự kiến': 'CR#6 预计', 'Áp khí': '气压', 'Dao động khi ép ±': '压合时波动 ±', 'Đứt dây cảm biến': '传感器断线',
+  'Bên trong PLC': 'PLC 内部', 'Bước GRAFCET': 'GRAFCET 步', 'Cờ': '标志位', 'Lịch sử trong PLC (D2000–D2455)': 'PLC 内历史记录 (D2000–D2455)',
+  'Đường truyền COM3 (Modbus RTU 9600 8N1)': 'COM3 通信 (Modbus RTU 9600 8N1)', 'Chương trình đang chạy': '运行中的程序',
+  'Xem danh sách lệnh lấy từ CHUONG_TRINH_PLC.md': '查看取自 CHUONG_TRINH_PLC.md 的指令表',
+  // HMI
+  'YÊU CẦU TẠO ĐƠN': '请创建订单', 'MẤT KẾT NỐI': '连接中断', 'CHƯA CÓ ĐƠN HÀNG NÀO': '尚无订单',
+  'Bấm nút bên dưới để khai báo đơn hàng mới': '按下方按钮登记新订单', 'TẠO ĐƠN': '创建订单', 'LỊCH SỬ ĐƠN': '订单记录',
+  'MÁY CÓ ĐIỆN (M135)': '机器已通电 (M135)', 'VÀO ĐƠN ĐANG CHẠY': '进入运行中订单', 'VÀO TẠO ĐƠN': '进入创建订单', 'CÀI ĐẶT': '设置',
+  'POP-UP TẠO ĐƠN': '创建订单', 'ĐƠN ĐANG CHẠY': '运行中订单', 'CÀI ĐẶT & CHẨN ĐOÁN': '设置与诊断', 'LỊCH SỬ': '历史记录',
+  'MÃ ĐƠN · D300–D307': '订单号 · D300–D307', 'ID NGƯỜI VẬN HÀNH · D312–D313 (32 bit, tối đa 8 số)': '操作员 ID · D312–D313（32 位，最多 8 位数）',
+  'SV1 TK TRÊN °C · D308': 'SV1 上温控 °C · D308', 'SV2 TK DƯỚI °C · D309': 'SV2 下温控 °C · D309',
+  'TỐC ĐỘ (thang máy 0–2000) · D310': '速度（机器刻度 0–2000）· D310', 'ÁP SUẤT psi · D311': '压力 psi · D311',
+  'Nhập đủ 6 ô (lớn hơn 0) để hiện XÁC NHẬN. Chạy lại đơn cũ: chỉ cần nhập ID.': '6 栏全部填写（大于 0）后显示“确认”。重新运行旧订单：只需输入 ID。',
+  'Đọc lại đơn rồi bấm XÁC NHẬN': '核对订单后按“确认”', 'XÁC NHẬN': '确认', 'HỦY': '取消',
+  'MÃ ĐƠN': '订单号', 'SỐ ĐƠN': '订单序号', 'TRẠNG THÁI': '状态', '0 không · 2 chạy · 3 xong': '0 无 · 2 运行 · 3 完成',
+  'SV1 TK TRÊN °C': 'SV1 上温控 °C', 'SV2 TK DƯỚI °C': 'SV2 下温控 °C', 'TỐC ĐỘ (0–2000)': '速度 (0–2000)', 'ÁP SUẤT psi': '压力 psi',
+  'ĐẶT': '设定', 'THỰC': '实际', 'TT BIẾN TẦN': '变频器状态', '1/2 chạy · 3 dừng': '1/2 运行 · 3 停止', 'MÁY CHẠY (M130)': '机器运行 (M130)',
+  'ĐỐI CHIẾU VỚI ĐƠN · ĐÚNG XANH / SAI ĐỎ': '与订单核对 · 绿=正确 / 红=错误', 'NHIỆT SV': '温度 SV', 'TỐC ĐỘ': '速度', 'ÁP SUẤT': '压力',
+  'PV LÊN SV': 'PV 达到 SV', 'TỔNG (M109)': '总体 (M109)', 'HOÀN TẤT': '完成', 'giữ 2 giây': '按住 2 秒',
+  'CẤU HÌNH': '配置', 'THANG ÁP psi · D560': '压力量程 psi · D560', 'DUNG SAI NHIỆT °C · D561': '温度公差 °C · D561',
+  'DUNG SAI TỐC ĐỘ · D562': '速度公差 · D562', 'DUNG SAI ÁP psi · D563': '压力公差 psi · D563', 'PV THẤP HƠN SV TỐI ĐA °C · D564': 'PV 低于 SV 最大值 °C · D564',
+  'CÔNG TẮC KIỂM TRA': '检查开关', 'SV khớp đơn': 'SV 与订单一致', 'BẬT': '开', 'TẮT': '关', 'PV lên tới SV': 'PV 达到 SV', 'Tốc độ': '速度', 'Áp suất': '压力',
+  'LỖI / TRẠNG THÁI': '故障 / 状态', 'TK trên (M120)': '上温控 (M120)', 'TK dưới (M121)': '下温控 (M121)', 'Biến tần (M122)': '变频器 (M122)',
+  'Áp suất (M123)': '压力 (M123)', 'Mất kết nối (M124)': '连接中断 (M124)', 'Máy chạy (M130)': '机器运行 (M130)', 'ĐẾM LỖI D420 · D421 · D422': '错误计数 D420 · D421 · D422',
+  'CHỈNH GIỜ · năm (00–99) · thứ (1 = T2 … 7 = CN) · tháng · ngày · giờ · phút · giây': '校时 · 年 (00–99) · 星期 (1 = 周一 … 7 = 周日) · 月 · 日 · 时 · 分 · 秒',
+  'NĂM': '年', 'THỨ': '星期', 'THÁNG': '月', 'NGÀY': '日', 'GIỜ': '时', 'PHÚT': '分', 'GIÂY': '秒', 'GHI GIỜ': '写入时间', 'QUAY LẠI': '返回',
+  'ĐÃ GHI (D591)': '已记录 (D591)', 'Hàng 0 là sự kiện mới nhất · giữ 19 sự kiện gần nhất': '第 0 行为最新事件 · 保留最近 19 条',
+  'SỰ KIỆN': '事件', 'CŨ': '旧值', 'MỚI': '新值', 'CHẠY LẠI rồi nhập ID là xong': '按“重新运行”后输入 ID 即可', 'TRANG ▶': '下页 ▶', '◀ TRANG': '◀ 上页',
+  'ÁP psi': '压力 psi', 'CHẠY LẠI': '重新运行', 'KHÔNG LIÊN LẠC ĐƯỢC PLC': '无法连接 PLC', 'PLC đang mất điện': 'PLC 已断电',
+  // ô nhập
+  'MÃ ĐƠN (16 ký tự)': '订单号（16 个字符）', 'ID NGƯỜI VẬN HÀNH (tối đa 8 chữ số)': '操作员 ID（最多 8 位数）', 'ÁP SUẤT psi (0–150)': '压力 psi (0–150)',
+  'Thang áp suất psi (D560)': '压力量程 psi (D560)', 'Dung sai nhiệt °C (D561)': '温度公差 °C (D561)', 'Dung sai tốc độ, thang 0–2000 (D562)': '速度公差，刻度 0–2000 (D562)',
+  'Dung sai áp suất psi (D563)': '压力公差 psi (D563)', 'PV thấp hơn SV tối đa °C (D564)': 'PV 低于 SV 最大值 °C (D564)', 'Năm (00–99)': '年 (00–99)',
+  'Thứ (1 = T2 … 7 = CN)': '星期 (1 = 周一 … 7 = 周日)', 'Tháng': '月', 'Ngày': '日', 'Giờ': '时', 'Phút': '分', 'Giây': '秒',
+  'Chỉ nhập tối đa 16 ký tự không dấu.': '最多输入 16 个英文字符（不带声调）。',
+  // bảng theo dõi
+  'G0 đầu': 'G0 起始', 'chờ tạo đơn': '等待建单', 'nhập đơn': '输入订单', 'chờ xác nhận': '等待确认', 'lưu lịch sử': '保存记录', 'giám sát': '监控', 'kết thúc': '结束',
+  'máy có điện': '机器通电', 'khớp đơn': '与订单一致', 'SV': 'SV', 'tốc độ': '速度', 'áp suất': '压力', 'PV lên SV': 'PV 达到 SV', 'đã ghi ngoài phạm vi': '已记录超范围',
+  'mất TK1': 'TK1 中断', 'mất TK2': 'TK2 中断', 'mất NZ100': 'NZ100 中断', 'lỗi áp': '压力故障', 'mất kết nối': '连接中断', 'máy chạy': '机器运行',
+  'TC SV1': 'SV1 基准', 'TC SV2': 'SV2 基准', 'TC tốc độ': '速度基准', 'module analog sẵn sàng': '模拟量模块就绪', 'đang lưu đơn': '正在保存订单',
+  'KT SV': '检 SV', 'KT PV': '检 PV', 'KT tốc độ': '检速度', 'KT áp': '检压力',
+  'bước đọc bus': '总线读取步', 'PV TK trên': '上温控 PV', 'SV TK trên': '上温控 SV', 'PV TK dưới': '下温控 PV', 'SV TK dưới': '下温控 SV', 'tần số thô ×0,1': '原始频率 ×0.1',
+  'tốc độ 0–2000': '速度 0–2000', 'TT biến tần': '变频器状态', 'áp thô CR#6': '压力原始值 CR#6', 'áp psi': '压力 psi', 'lỗi TK1': 'TK1 错误', 'lỗi TK2': 'TK2 错误', 'lỗi NZ100': 'NZ100 错误',
+  'trạng thái đơn': '订单状态', 'STT đơn': '订单序号', 'SV1 đơn': '订单 SV1', 'SV2 đơn': '订单 SV2', 'tốc độ đơn': '订单速度', 'áp đơn': '订单压力',
+  'tổng LS': '记录总数', 'số đơn đã lưu': '已存订单数', 'chọn CHẠY LẠI': '重新运行选择', 'đang so hàng': '正在比对行',
+  'Hàng': '行', 'Thời gian': '时间', 'Sự kiện': '事件', 'Mã đơn': '订单号', 'STT': '序号', 'Cũ': '旧值', 'Mới': '新值',
+  'Chưa có bản ghi.': '暂无记录。', 'Chưa có lưu lượng.': '暂无通信。', 'MODRW tắt giữa chừng, hủy lệnh': 'MODRW 中途关闭，取消指令',
+};
+const EVN_VI = ['', 'Tạo / chạy lại đơn', '', 'Đổi SV trên °C', 'Đổi SV dưới °C', 'Đổi tốc độ', 'Đổi áp psi',
+  'Kết thúc đơn', 'MẤT KẾT NỐI', 'Kết nối lại', 'Ngoài phạm vi', 'Máy chạy', 'Máy dừng', 'Có điện lại'];
+const EVN_ZH = ['', '创建 / 重新运行订单', '', '上温 SV 变更', '下温 SV 变更', '速度变更', '压力变更',
+  '订单结束', '连接中断', '重新连接', '超出允许范围', '机器运行', '机器停止', '恢复供电'];
+const zhRule = s => { const m = /^LỊCH SỬ ĐƠN · TRANG (\d)\/4$/.exec(s); return m ? `订单记录 · 第 ${m[1]}/4 页` : undefined; };
+const t = s => LANG === 'zh' ? (ZH[s] ?? zhRule(s) ?? s) : s;
+const L2 = (vi, zh) => LANG === 'zh' ? zh : vi;       // câu có số ở giữa
+const evn = v => (LANG === 'zh' ? EVN_ZH : EVN_VI)[v];
+const HTML_ZH = {
+  hdrnote: '虚拟 PLC 运行 <span class="mono">PLC/CHUONG_TRINH_PLC.md</span> 中的<b>原样 IL 指令表</b>（版本 05/12/2026 09:05）。HMI 按 <span class="mono">HMI/THIET_KET_HMI.docx</span>。TK4M、NZ100 和压力传感器是 Modbus RTU / 4–20 mA 上的虚拟设备。',
+  warn: '<b>仅用于操作练习和逻辑测试。</b>不能用于验收（<span class="mono">muctieu.md</span>）。此处 TK4M 寄存器 0x03E8–0x03EB、NZ100 0x2001 / 0x3000、订单号字节顺序、NZ100 应答时间均按程序假设：<b>尚未在实际设备上核实</b>。TK4M、NZ100 只有按 START 后才通电（项目负责人 2026-11-27 确认）；压力传感器由监控柜供电，因此始终可读（按图纸假设）。炉温为简化模型，不代表实际炉子特性。',
+};
+const HTML_VI = {};
+const ORIG = new WeakMap();
+
+/* ================= NẠP CHƯƠNG TRÌNH IL ================= */
+function parseOp(s) {
+  let m;
+  if ((m = /^K(-?\d+)$/i.exec(s))) return { t: 'K', v: +m[1] };
+  if ((m = /^H([0-9A-F]+)$/i.exec(s))) return { t: 'K', v: parseInt(m[1], 16) };
+  if ((m = /^([MYXTDEP])(\d+)(?:E(\d))?$/i.exec(s))) return { t: m[1].toUpperCase(), n: +m[2], ix: m[3] != null ? +m[3] : -1 };
+  throw new Error('Toán hạng lạ: ' + s);
+}
+const KNOWN = new Set(['LD','LDI','AND','ANI','OR','ORI','ANB','ORB','OUT','SET','RST','ZRST','MOV','BMOV','INC','MUL','DDIV','SUB','ABS',
+  'TMR','TO','FROM','TRD','TWR','MODRW','CALL','FEND','SRET','END']);
+function parseProgram(text) {
+  const main = [], sub = []; let cur = main; let idx = 0;
+  text.split('\n').forEach((raw, ln) => {
+    const line = raw.split(';')[0].trim(); if (!line) return;
+    const tk = line.split(/\s+/); let op = tk[0].toUpperCase(); const args = tk.slice(1);
+    const cm = /^D?(LD|AND|OR)(=|<>|<=|>=|<|>)$/.exec(op);
+    if (!cm && !KNOWN.has(op)) throw new Error('Lệnh chưa hỗ trợ dòng ' + (ln + 1) + ': ' + line);
+    if (op === 'FEND') { cur = sub; return; }
+    if (op === 'END') return;
+    const ins = { op, idx: idx++, src: line, cmp: cm ? cm[2] : null, kind: cm ? cm[1] : null, d32: cm ? op[0] === 'D' : false };
+    ins.a = op === 'CALL' ? [] : args.map(parseOp);
+    cur.push(ins);
+  });
+  return { main, sub };
+}
+let PROG = { main: [], sub: [] };
+const SRC = document.getElementById('il-src').textContent.trim();
+try { PROG = parseProgram(SRC); } catch (e) { plc.err = e.message; }
+
+/* ================= THỰC THI ================= */
+function bitOf(o) { return o.t === 'M' ? M[o.n] : o.t === 'Y' ? Y[o.n] : o.t === 'T' ? (T[o.n].done ? 1 : 0) : 0; }
+function setBit(o, v) { if (o.t === 'M') M[o.n] = v ? 1 : 0; else if (o.t === 'Y') Y[o.n] = v ? 1 : 0; else if (o.t === 'T' && !v) { T[o.n].ms = 0; T[o.n].done = false; } }
+function dIdx(o) { return o.n + (o.ix >= 0 ? E[o.ix] : 0); }
+function getW(o) { if (o.t === 'K') return i16(o.v); if (o.t === 'D') return D[dIdx(o)]; if (o.t === 'E') return E[o.n]; if (o.t === 'T') return Math.floor(T[o.n].ms / 100); return 0; }
+function setW(o, v) { if (o.t === 'D') D[dIdx(o)] = v; else if (o.t === 'E') E[o.n] = i16(v); }
+function get32(o) { if (o.t === 'K') return o.v; const i = dIdx(o); return (D[i] & 0xFFFF) + D[i + 1] * 65536; }
+function get32s(o) { if (o.t === 'K') return o.v; const i = dIdx(o); return (D[i] & 0xFFFF) + D[i + 1] * 65536; }
+function set32(o, v) { const i = dIdx(o); D[i] = v & 0xFFFF; D[i + 1] = Math.floor(v / 65536); }
+function cmp(c, a, b) { return c === '=' ? a === b : c === '<>' ? a !== b : c === '<' ? a < b : c === '>' ? a > b : c === '<=' ? a <= b : a >= b; }
+
+function run(list) {
+  let acc = false, st = [], inRung = false, outSeen = false;
+  for (const ins of list) {
+    const a = ins.a, op = ins.op;
+    let kind = ins.kind, v;
+    if (!kind) {
+      if (op === 'LD' || op === 'LDI') kind = 'LD'; else if (op === 'AND' || op === 'ANI') kind = 'AND'; else if (op === 'OR' || op === 'ORI') kind = 'OR';
+    }
+    if (kind) {
+      v = ins.cmp ? (ins.d32 ? cmp(ins.cmp, get32s(a[0]), get32s(a[1])) : cmp(ins.cmp, getW(a[0]), getW(a[1]))) : (op.endsWith('I') ? !bitOf(a[0]) : !!bitOf(a[0]));
+      if (kind === 'LD') { if (!inRung || outSeen) st = []; else st.push(acc); acc = v; inRung = true; outSeen = false; }
+      else if (kind === 'AND') acc = acc && v; else acc = acc || v;
+      continue;
+    }
+    if (op === 'ANB') { acc = st.pop() && acc; continue; }
+    if (op === 'ORB') { acc = st.pop() || acc; continue; }
+    outSeen = true;
+    switch (op) {
+      case 'OUT': setBit(a[0], acc); break;
+      case 'TMR': { const t = T[a[0].n]; if (acc) { t.ms += plc.dt; if (t.ms >= a[1].v * 100) { t.ms = a[1].v * 100; t.done = true; } } else { t.ms = 0; t.done = false; } break; }
+      case 'MODRW': COM3.exec(ins, acc); break;
+      default:
+        if (!acc) break;
+        switch (op) {
+          case 'SET': setBit(a[0], 1); break;
+          case 'RST': if (a[0].t === 'D') setW(a[0], 0); else setBit(a[0], 0); break;
+          case 'ZRST': for (let n = a[0].n; n <= a[1].n; n++) { if (a[0].t === 'D') D[n] = 0; else if (a[0].t === 'M') M[n] = 0; } break;
+          case 'MOV': setW(a[1], getW(a[0])); break;
+          case 'BMOV': { const s = dIdx(a[0]), d = dIdx(a[1]), n = a[2].v, tmp = D.slice(s, s + n); D.set(tmp, d); break; }
+          case 'INC': setW(a[0], getW(a[0]) + 1); break;
+          case 'SUB': setW(a[2], getW(a[0]) - getW(a[1])); break;
+          case 'ABS': setW(a[0], Math.abs(getW(a[0]))); break;
+          case 'MUL': set32(a[2], getW(a[0]) * getW(a[1])); break;
+          case 'DDIV': { const x = get32(a[0]), y = get32(a[1]); if (y !== 0) { const q = Math.trunc(x / y); set32(a[2], q); const r = x - q * y; const i = dIdx(a[2]) + 2; D[i] = r & 0xFFFF; D[i + 1] = Math.floor(r / 65536); } break; }
+          case 'TO': MOD.cr[a[1].v] = i16(a[2].v); break;
+          case 'FROM': setW(a[2], readModule(a[1].v)); break;
+          case 'TRD': trd(dIdx(a[0])); break;
+          case 'TWR': twr(dIdx(a[0])); break;
+          case 'CALL': run(PROG.sub); break;
+          case 'SRET': return;
+        }
+    }
+  }
+}
+
+/* ================= ĐỒNG HỒ ================= */
+function trd(i) {
+  const d = new Date(Date.now() + rtcOffset);
+  D[i] = d.getFullYear() % 100; D[i + 1] = d.getDay() || 7; D[i + 2] = d.getMonth() + 1; D[i + 3] = d.getDate();
+  D[i + 4] = d.getHours(); D[i + 5] = d.getMinutes(); D[i + 6] = d.getSeconds();
+}
+function twr(i) {
+  const d = new Date(2000 + D[i], D[i + 2] - 1, D[i + 3], D[i + 4], D[i + 5], D[i + 6]);
+  if (!isNaN(d)) rtcOffset = d.getTime() - Date.now();
+}
+
+/* ================= THIẾT BỊ ẢO ================= */
+const sim = { speed: 5, t: 0 };
+const TK = [
+  { name: 'TK4M trên', key: 'tk1', station: 1, sv: 100, pv: 28, shown: 28, manual: false, mpv: 100, ripple: 0, rs485: true, cfg: true, delay: 20 },
+  { name: 'TK4M dưới', key: 'tk2', station: 2, sv: 100, pv: 28, shown: 28, manual: false, mpv: 100, ripple: 0, rs485: true, cfg: true, delay: 20 },
+];
+const NZ = { name: 'NZ100', key: 'nz', station: 3, f: 25.0, run: false, rs485: true, cfg: true, delay: 10 };
+const PS = { bar: 2.5, ripple: 0, broken: false, shown: 2.5 };
+TK.forEach(t => {
+  t.read = (fn, addr, len) => {
+    if (fn !== 4) return { exc: 1 };
+    const map = { 0x3E8: t.shown, 0x3E9: 0, 0x3EA: 0, 0x3EB: t.sv }; const out = [];
+    for (let k = 0; k < len; k++) { if (!((addr + k) in map)) return { exc: 2 }; out.push(map[addr + k]); }
+    return { data: out };
+  };
+});
+NZ.read = (fn, addr, len) => {
+  if (fn !== 3) return { exc: 1 };
+  const map = { 0x2001: Math.round(NZ.f * 10), 0x3000: NZ.run ? 1 : 3 }; const out = [];
+  for (let k = 0; k < len; k++) { if (!((addr + k) in map)) return { exc: 2 }; out.push(map[addr + k]); }
+  return { data: out };
+};
+const DEVICES = [TK[0], TK[1], NZ];
+
+function physics(dtms) {
+  const dt = dtms / 1000; sim.t += dt;
+  const tau = 40 / sim.speed;
+  TK.forEach((t, k) => {
+    const target = NZ.run ? t.sv : 28;                 // máy tắt: gia nhiệt mất điện, lò nguội dần về 28 °C
+    t.pv += (target - t.pv) * (1 - Math.exp(-dt / tau));
+    const rip = t.ripple * Math.sin(2 * Math.PI * sim.t * sim.speed / 60 + k);
+    t.shown = t.manual ? t.mpv : Math.round(t.pv + rip);
+  });
+  PS.shown = Math.max(0, PS.bar + PS.ripple * Math.sin(2 * Math.PI * sim.t / 3));
+}
+function sensor_mA() { return PS.broken ? 0 : 4 + 16 * PS.shown / 10; }
+function readModule(cr) {
+  if (cr !== 6) return 0;
+  if ((MOD.cr[1] & 7) !== 2) return 0;                 // CH1 chưa ở mode 2 (4–20 mA)
+  const raw = Math.round((sensor_mA() - 4) / 16 * 4000);
+  return Math.max(-4000, Math.min(4000, raw));
+}
+
+/* ================= COM3 MODBUS RTU ================= */
+function crc16(b) { let c = 0xFFFF; for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = (c & 1) ? (c >> 1) ^ 0xA001 : c >> 1; } return [c & 255, c >> 8]; }
+const hex = b => b.map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+const CH_MS = 10 / 9600 * 1000;                         // 1 ký tự 8N1 = 10 bit
+const COM3 = {
+  tx: null, log: [],
+  exec(ins, acc) {
+    if (!acc) return;
+    if (this.tx) { if (this.tx.k === ins.idx) this.tx.seen = true; return; }
+    if (!M[1316]) return;
+    const st = ins.a[0].v, fn = ins.a[1].v, addr = ins.a[2].v, len = ins.a[4].v;
+    const pdu = [st, fn, addr >> 8, addr & 255, len >> 8, len & 255]; const req = pdu.concat(crc16(pdu));
+    const dev = NZ.run ? DEVICES.find(d => d.station === st && d.rs485 && d.cfg) : null;   // S15: chưa START thì TK4M, NZ100 không có điện
+    const timeout = D[1252] > 0 ? D[1252] : 100;
+    const dur = req.length * CH_MS + (dev ? dev.delay + (5 + 2 * len) * CH_MS : timeout);
+    this.tx = { k: ins.idx, st, fn, addr, len, dest: ins.a[3], dev, end: performance.now() + dur, seen: true };
+    this.push('→', hex(req), `${L2('trạm', '站')} ${st} ${L2('hàm', '功能码')} ${fn.toString(16).padStart(2, '0')} @0x${addr.toString(16).toUpperCase()} × ${len}`);
+  },
+  poll(now) {
+    const x = this.tx; if (!x || now < x.end) return;
+    this.tx = null; M[1316] = 0;
+    if (!x.dev) { M[1319] = 1; this.push('✕', '', L2(`trạm ${x.st} không trả lời (hết ${D[1252] || 100} ms)`, `站 ${x.st} 无应答（超时 ${D[1252] || 100} ms）`), 'x'); return; }
+    const r = x.dev.read(x.fn, x.addr, x.len);
+    if (r.exc) { const p = [x.st, x.fn | 0x80, r.exc]; M[1319] = 1; this.push('←', hex(p.concat(crc16(p))), L2('lỗi Modbus ', 'Modbus 错误 ') + r.exc, 'x'); return; }
+    const p = [x.st, x.fn, r.data.length * 2]; r.data.forEach(w => p.push((w >> 8) & 255, w & 255));
+    const base = dIdx(x.dest); r.data.forEach((w, k) => D[base + k] = w);
+    M[1318] = 1; this.push('←', hex(p.concat(crc16(p))), r.data.join(', '), 'o');
+  },
+  endScan() { if (this.tx) { if (!this.tx.seen) { this.push('✕', '', t('MODRW tắt giữa chừng, hủy lệnh'), 'x'); this.tx = null; } else this.tx.seen = false; } },
+  push(dir, h, note, cls) {
+    const d = new Date(Date.now() + rtcOffset);
+    this.log.unshift({ t: d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'), dir, h, note, cls: cls || '' });
+    if (this.log.length > 60) this.log.length = 60;
+  }
+};
+
+/* ================= MÁY + VÒNG QUÉT ================= */
+const mach = { msg: '' };
+function powerOn(clearAll) {
+  if (clearAll) { M.fill(0); D.fill(0); }
+  else {
+    M.fill(0, 0, 512); M.fill(0, 768, 2048);           // giữ M512–M767, M2048–M4095 (vùng chốt)
+    D.fill(0, 0, 408); D.fill(0, 600, 2000); D.fill(0, 3920);   // giữ D408–D599, D2000–D3919
+  }
+  Y.fill(0); E.fill(0); T.forEach(t => { t.ms = 0; t.done = false; }); MOD.cr.fill(0); COM3.tx = null;
+  plc.power = true; plc.first = true;
+}
+let last = performance.now();
+function scan() {
+  const now = performance.now(); let dt = now - last; last = now; if (dt > 500) dt = 500;
+  physics(dt);
+  if (plc.power && !plc.err) {
+    plc.dt = dt;
+    COM3.poll(now);
+    M[1000] = 1; M[1002] = plc.first ? 1 : 0;
+    run(PROG.main);
+    COM3.endScan();
+    plc.first = false; plc.scans++;
+  }
+}
+setInterval(scan, 10);
+
+/* ================= HMI ================= */
+const hmi = document.getElementById('hmi');
+const bit = s => s[0] === 'Y' ? Y[+s.slice(1)] : M[+s.slice(1)];
+const reg = s => +s.slice(1);
+const fmt = (v, dec) => dec ? (v / Math.pow(10, dec)).toFixed(dec) : String(v);
+function ascii(start) {
+  let s = ''; for (let k = 0; k < 8; k++) { const w = D[start + k] & 0xFFFF; for (const c of [w >> 8, w & 255]) if (c >= 32 && c < 127) s += String.fromCharCode(c); }
+  return s;
+}
+let screen = 1, prevScreen = [], ruleMem = null;
+function goScreen(n) {
+  if (n === 'back') n = prevScreen.pop() || 1; else if (n !== screen) prevScreen.push(screen);
+  if (prevScreen.length > 10) prevScreen.shift();
+  screen = +n;
+  hmi.querySelectorAll('.scr').forEach(s => s.hidden = +s.dataset.scr !== screen);
+  const cur = hmi.querySelector(`.scr[data-scr="${screen}"]`);
+  document.getElementById('hmititle').textContent = t(cur.dataset.title);
+  document.getElementById('scrno').textContent = screen;
+}
+const RULES = [['M10', 1], ['M11', 2], ['M12', 2], ['M31', 3]];
+function hmiRules() {
+  const cur = RULES.map(r => bit(r[0]));
+  if (ruleMem) RULES.forEach((r, i) => { if (cur[i] !== ruleMem[i] && cur[i]) goScreen(r[1]); });
+  ruleMem = cur;
+}
+// Tên sự kiện: Message Display trên SKTOOL (14 trạng thái); danh sách EVN_VI / EVN_ZH ở khối ngôn ngữ
+const dw = n => (D[n] & 0xFFFF) + (D[n + 1] & 0xFFFF) * 65536;
+// Màn 5 LỊCH SỬ: mỗi ô là 1 object địa chỉ cố định như trên SKTOOL; hàng r = D(2000 + 24r), hàng 0 mới nhất
+(function buildLs() {
+  let h = '<tr><th>#</th><th data-zh="日期">NGÀY</th><th data-zh="时间">GIỜ</th><th style="text-align:left">SỰ KIỆN</th><th style="text-align:left">MÃ ĐƠN</th><th>CŨ</th><th>MỚI</th><th>ID</th></tr>';
+  for (let r = 0; r < 19; r++) {
+    const b = 2000 + 24 * r;
+    h += `<tr><td>${r}</td><td><span data-show="D${b + 4}" data-pad="2"></span>/<span data-show="D${b + 3}" data-pad="2"></span></td>`
+      + `<td><span data-show="D${b + 5}" data-pad="2"></span>:<span data-show="D${b + 6}" data-pad="2"></span>:<span data-show="D${b + 7}" data-pad="2"></span></td>`
+      + `<td style="text-align:left" data-msg="D${b}"></td><td style="text-align:left" data-ascii="D${b + 14}"></td>`
+      + `<td data-show="D${b + 8}"></td><td data-show="D${b + 9}"></td><td data-show="D${b + 22}" data-dw="1"></td></tr>`;
+  }
+  document.getElementById('lstable').innerHTML = h;
+})();
+// Màn 6–9 LỊCH SỬ ĐƠN: 4 trang × 10 đơn; đơn k = D(2500 + 12k); CHẠY LẠI = Word Button "Set Constant" ghi k+1 vào D596
+(function buildLib() {
+  let html = '';
+  for (let p = 0; p < 4; p++) {
+    const s = 6 + p;
+    html += `<div class="scr" data-scr="${s}" data-title="LỊCH SỬ ĐƠN · TRANG ${p + 1}/4" hidden>`
+      + `<div class="a t dim" style="left:180px;top:10px" data-vis="M10">CHẠY LẠI rồi nhập ID là xong</div>`
+      + (p > 0 ? `<div class="a hb sm grey" style="left:420px;top:2px;width:84px;height:30px" data-goto="${s - 1}">◀ TRANG</div>` : '')
+      + (p < 3 ? `<div class="a hb sm grey" style="left:510px;top:2px;width:84px;height:30px" data-goto="${s + 1}">TRANG ▶</div>` : '')
+      + `<div class="a hb sm grey" style="left:690px;top:2px;width:100px;height:30px" data-goto="1">QUAY LẠI</div>`
+      + `<div class="a t dim" style="left:20px;top:40px">#</div><div class="a t dim" style="left:60px;top:40px">MÃ ĐƠN</div>`
+      + `<div class="a t dim" style="left:300px;top:40px">SV1 °C</div><div class="a t dim" style="left:390px;top:40px">SV2 °C</div>`
+      + `<div class="a t dim" style="left:480px;top:40px">TỐC ĐỘ</div><div class="a t dim" style="left:580px;top:40px">ÁP psi</div>`;
+    for (let i = 0; i < 10; i++) {
+      const k = p * 10 + i, b = 2500 + 12 * k, y = 60 + i * 36;
+      html += `<div class="a t" style="left:20px;top:${y + 7}px">${k + 1}</div>`
+        + `<div class="a disp s" style="left:60px;top:${y}px;width:230px;height:30px;justify-content:flex-start" data-ascii="D${b}"></div>`
+        + `<div class="a disp s" style="left:300px;top:${y}px;width:80px;height:30px" data-show="D${b + 8}"></div>`
+        + `<div class="a disp s" style="left:390px;top:${y}px;width:80px;height:30px" data-show="D${b + 9}"></div>`
+        + `<div class="a disp s" style="left:480px;top:${y}px;width:90px;height:30px" data-show="D${b + 10}"></div>`
+        + `<div class="a disp s" style="left:580px;top:${y}px;width:80px;height:30px" data-show="D${b + 11}"></div>`
+        + `<div class="a hb sm green" style="left:680px;top:${y}px;width:100px;height:30px" data-setword="D596" data-val="${k + 1}" data-vis="M10">CHẠY LẠI</div>`;
+    }
+    html += '</div>';
+  }
+  document.getElementById('libscreens').outerHTML = html;
+})();
+function hmiUpdate() {
+  document.getElementById('hmioff').hidden = plc.power;
+  if (!plc.power) return;
+  hmiRules();
+  hmi.querySelectorAll('[data-vis]').forEach(el => { el.hidden = !el.dataset.vis.split('|').some(b => bit(b)); });
+  hmi.querySelectorAll('[data-show]').forEach(el => {
+    const n = reg(el.dataset.show), v = el.dataset.dw ? dw(n) : D[n];
+    el.textContent = el.dataset.pad ? String(v).padStart(+el.dataset.pad, '0') : fmt(v, +(el.dataset.dec || 0));
+  });
+  hmi.querySelectorAll('[data-msg]').forEach(el => { const v = D[reg(el.dataset.msg)]; el.textContent = evn(v) !== undefined ? evn(v) : String(v); });
+  hmi.querySelectorAll('[data-ascii]').forEach(el => { el.textContent = ascii(reg(el.dataset.ascii)) || ' '; });
+  hmi.querySelectorAll('[data-lamp]').forEach(el => el.classList.toggle('on', !!bit(el.dataset.lamp)));
+  document.getElementById('hmiclock').textContent = `${L2('Giờ PLC', 'PLC 时间')} (D600–D606): ${String(D[603]).padStart(2,'0')}/${String(D[602]).padStart(2,'0')}/${String(D[600]).padStart(2,'0')} ${String(D[604]).padStart(2,'0')}:${String(D[605]).padStart(2,'0')}:${String(D[606]).padStart(2,'0')} · ${L2('thứ', '星期')} ${D[601]}`;
+}
+// bấm nút
+let holdTimer = null;
+hmi.addEventListener('click', e => {
+  if (!plc.power) return;
+  const el = e.target.closest('[data-setbit],[data-rstbit],[data-setword],[data-goto],[data-entry],[data-ascentry]');
+  if (!el || el.hidden) return;
+  if (el.dataset.setword) D[reg(el.dataset.setword)] = +el.dataset.val;
+  else if (el.dataset.setbit) M[reg(el.dataset.setbit)] = 1;
+  else if (el.dataset.rstbit) M[reg(el.dataset.rstbit)] = 0;
+  else if (el.dataset.goto) goScreen(el.dataset.goto);
+  else openEntry(el);
+});
+hmi.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-hold]'); if (!el || !plc.power) return;
+  const bar = el.querySelector('i'); const t0 = performance.now();
+  clearInterval(holdTimer);
+  holdTimer = setInterval(() => {
+    const p = Math.min(1, (performance.now() - t0) / 2000); bar.style.width = (p * 100) + '%';
+    if (p >= 1) { clearInterval(holdTimer); M[reg(el.dataset.hold)] = 1; setTimeout(() => bar.style.width = '0', 300); }
+  }, 30);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hmi.addEventListener(ev, () => {
+  if (holdTimer) { clearInterval(holdTimer); holdTimer = null; hmi.querySelectorAll('.hold i').forEach(i => i.style.width = '0'); }
+}));
+// ô nhập
+const modal = document.getElementById('modal'), minput = document.getElementById('minput'), merr = document.getElementById('merr');
+let entryEl = null;
+function openEntry(el) {
+  entryEl = el; merr.textContent = '';
+  document.getElementById('mname').textContent = t(el.dataset.name);
+  if (el.dataset.ascentry) { minput.value = ascii(reg(el.dataset.ascentry)); minput.inputMode = 'text'; }
+  else if (el.dataset.dw) { minput.value = String(dw(reg(el.dataset.entry))); minput.inputMode = 'numeric'; }
+  else { minput.value = fmt(D[reg(el.dataset.entry)], +el.dataset.dec); minput.inputMode = 'decimal'; }
+  modal.hidden = false; minput.focus(); minput.select();
+}
+function closeEntry() { modal.hidden = true; entryEl = null; }
+function commitEntry() {
+  const el = entryEl; if (!el) return;
+  const s = minput.value.trim();
+  if (el.dataset.ascentry) {
+    if (!/^[\x20-\x7E]{0,16}$/.test(s)) { merr.textContent = t('Chỉ nhập tối đa 16 ký tự không dấu.'); return; }
+    const base = reg(el.dataset.ascentry);
+    for (let k = 0; k < 8; k++) { const hi = s.charCodeAt(2 * k) || 0, lo = s.charCodeAt(2 * k + 1) || 0; D[base + k] = i16((hi << 8) | lo); }
+  } else if (el.dataset.dw) {
+    const max = +(el.dataset.max || 99999999);
+    if (!/^\d{1,8}$/.test(s) || +s > max) { merr.textContent = L2('Nhập số nguyên từ 0 đến ' + max + ' (tối đa 8 chữ số).', '请输入 0 到 ' + max + ' 的整数（最多 8 位数）。'); return; }
+    const v = +s, n = reg(el.dataset.entry);
+    D[n] = i16(v % 65536); D[n + 1] = i16(Math.floor(v / 65536));
+  } else {
+    const dec = +el.dataset.dec, v = Math.round(parseFloat(s.replace(',', '.')) * Math.pow(10, dec));
+    const max = +(el.dataset.max || 32767);
+    if (!isFinite(v) || v < 0 || v > max) { merr.textContent = L2('Nhập số từ 0 đến ' + fmt(max, dec) + '.', '请输入 0 到 ' + fmt(max, dec) + ' 的数值。'); return; }
+    D[reg(el.dataset.entry)] = v;
+  }
+  closeEntry();
+}
+document.getElementById('mok').addEventListener('click', commitEntry);
+document.getElementById('mcancel').addEventListener('click', closeEntry);
+minput.addEventListener('keydown', e => { if (e.key === 'Enter') commitEntry(); if (e.key === 'Escape') closeEntry(); e.stopPropagation(); });
+modal.addEventListener('click', e => e.stopPropagation());
+document.getElementById('hmireboot').addEventListener('click', () => { ruleMem = null; prevScreen = []; closeEntry(); goScreen(1); prevScreen = []; });
+// co giãn HMI
+const box = document.getElementById('hmibox');
+new ResizeObserver(() => { hmi.style.transform = `scale(${box.clientWidth / 800})`; }).observe(box);
+
+/* ================= BẢNG THIẾT BỊ ẢO ================= */
+const devs = document.getElementById('devs');
+function tkCard(t, i) {
+  return `<div class="dev">
+    <div class="dev-h"><h3>${t.name}</h3><label class="lab">Trạm <input type="number" id="${t.key}-st" min="1" max="247" value="${t.station}"></label></div>
+    <div class="face"><div><div>PV</div><div class="seg r" id="${t.key}-pv">—</div></div><div><div>SV</div><div class="seg g" id="${t.key}-sv">—</div></div>
+      <div><span class="led" id="${t.key}-out"></span>OUT1</div></div>
+    <div class="row"><span class="small">SV</span><button class="btn" type="button" data-tk="${i}" data-d="-1">▼</button>
+      <input type="number" id="${t.key}-svin" min="0" max="400" value="${t.sv}"><button class="btn" type="button" data-tk="${i}" data-d="1">▲</button>
+      <label class="lab">Dao động ± <input type="number" id="${t.key}-rip" min="0" max="30" value="0"> °C</label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="${t.key}-man"> Ép PV bằng tay</label>
+      <input type="range" id="${t.key}-mpv" min="0" max="200" value="${t.mpv}"><span class="mono small" id="${t.key}-mpvv">${t.mpv} °C</span></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="${t.key}-rs" checked> Cắm RS485</label>
+      <label class="chk"><input type="checkbox" id="${t.key}-cfg" checked> PAR4 khớp COM3 (9600 8N1)</label></div>
+  </div>`;
+}
+devs.innerHTML = tkCard(TK[0], 0) + tkCard(TK[1], 1) + `
+  <div class="dev">
+    <div class="dev-h"><h3>Biến tần NZ100</h3><label class="lab">Trạm (P702) <input type="number" id="nz-st" min="1" max="240" value="3"></label></div>
+    <div class="face"><div><div>TẦN SỐ ĐẶT Hz</div><div class="seg r" id="nz-f">—</div></div><div><div>TỐC ĐỘ MÁY (Hz × 40)</div><div class="seg a" style="font-size:22px" id="nz-spd">—</div></div>
+      <div><span class="led" id="nz-run"></span>RUN</div><div><span class="led" id="nz-stop"></span>STOP</div></div>
+    <div class="row"><span class="small">Núm vặn (P101 = 3)</span><input type="range" id="nz-fin" min="0" max="500" value="250"><input type="number" id="nz-fnum" min="0" max="50" step="0.1" value="25.0"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="nz-rs" checked> Cắm RS485</label>
+      <label class="chk"><input type="checkbox" id="nz-cfg" checked> P700 / P701 = 1 / 3</label></div>
+  </div>
+  <div class="dev">
+    <div class="dev-h"><h3>Cảm biến áp M5256-C3079E-010BG → DVP04AD-S2 CH1</h3></div>
+    <div class="face"><div><div>ÁP SUẤT bar</div><div class="seg a" id="ps-bar">—</div></div><div><div>= psi</div><div class="seg a" style="font-size:22px" id="ps-psi">—</div></div><div><div>DÒNG</div><div class="seg a" style="font-size:22px" id="ps-ma">—</div></div>
+      <div><div>CR#6 dự kiến</div><div class="seg a" style="font-size:22px" id="ps-raw">—</div></div></div>
+    <div class="row"><span class="small">Áp khí</span><input type="range" id="ps-in" min="0" max="100" value="25"><span class="mono small" id="ps-inv">2.5 bar</span></div>
+    <div class="row"><label class="lab">Dao động khi ép ± <input type="number" id="ps-rip" min="0" max="5" step="0.1" value="0"> bar</label>
+      <label class="chk"><input type="checkbox" id="ps-brk"> Đứt dây cảm biến</label></div>
+  </div>`;
+const $ = id => document.getElementById(id);
+TK.forEach((t, i) => {
+  $(t.key + '-st').addEventListener('change', e => t.station = +e.target.value);
+  $(t.key + '-svin').addEventListener('change', e => t.sv = Math.max(0, Math.min(400, Math.round(+e.target.value))));
+  $(t.key + '-rip').addEventListener('change', e => t.ripple = Math.max(0, +e.target.value));
+  $(t.key + '-man').addEventListener('change', e => t.manual = e.target.checked);
+  $(t.key + '-mpv').addEventListener('input', e => { t.mpv = +e.target.value; $(t.key + '-mpvv').textContent = t.mpv + ' °C'; });
+  $(t.key + '-rs').addEventListener('change', e => t.rs485 = e.target.checked);
+  $(t.key + '-cfg').addEventListener('change', e => t.cfg = e.target.checked);
+});
+devs.addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (!b) return; const t = TK[+b.dataset.tk]; t.sv = Math.max(0, t.sv + +b.dataset.d); $(t.key + '-svin').value = t.sv; });
+function setF(f) { NZ.f = Math.max(0, Math.min(50, Math.round(f * 10) / 10)); $('nz-fin').value = Math.round(NZ.f * 10); $('nz-fnum').value = NZ.f.toFixed(1); }
+$('nz-fin').addEventListener('input', e => setF(e.target.value / 10));
+$('nz-fnum').addEventListener('change', e => setF(+e.target.value));
+$('nz-st').addEventListener('change', e => NZ.station = +e.target.value);
+$('nz-rs').addEventListener('change', e => NZ.rs485 = e.target.checked);
+$('nz-cfg').addEventListener('change', e => NZ.cfg = e.target.checked);
+function setP(b) { PS.bar = Math.max(0, Math.min(10, Math.round(b * 10) / 10)); $('ps-in').value = Math.round(PS.bar * 10); $('ps-inv').textContent = PS.bar.toFixed(1) + ' bar'; }
+$('ps-in').addEventListener('input', e => setP(e.target.value / 10));
+$('ps-rip').addEventListener('change', e => PS.ripple = Math.max(0, +e.target.value));
+$('ps-brk').addEventListener('change', e => PS.broken = e.target.checked);
+$('speed').addEventListener('change', e => sim.speed = +e.target.value);
+
+/* ================= TỦ ĐIỆN, MÁY ================= */
+$('pwr').addEventListener('click', () => {
+  if (plc.power) { plc.power = false; Y.fill(0); COM3.tx = null; }
+  else powerOn(false);
+  $('pwr').textContent = t(plc.power ? 'Cắt điện PLC' : 'Cấp điện PLC');
+});
+$('newplc').addEventListener('click', () => { powerOn(true); $('pwr').textContent = t('Cắt điện PLC'); COM3.log = []; });
+$('mstart').addEventListener('click', () => { NZ.run = true; mach.msg = 'Đã bấm START: TK4M, biến tần có điện, máy chạy.'; });
+$('mstop').addEventListener('click', () => { NZ.run = false; mach.msg = 'Đã bấm STOP: máy dừng, TK4M và biến tần mất điện.'; });
+$('matchorder').addEventListener('click', () => {
+  const useCur = D[516] === 1 || D[516] === 2, b = useCur ? 508 : 308;
+  if (D[b] <= 0) { $('matchmsg').textContent = t('Chưa có đơn: nhập đơn trên HMI trước.'); return; }
+  TK[0].sv = D[b]; TK[1].sv = D[b + 1]; $('tk1-svin').value = TK[0].sv; $('tk2-svin').value = TK[1].sv;
+  setF(D[b + 2] / 40); setP(D[b + 3] / 14.5038);
+  $('matchmsg').textContent = L2(`Đã đặt theo ${useCur ? 'đơn hiện hành D508–D511' : 'đơn nháp D308–D311'}. PV cần thời gian để lên tới SV.`,
+    `已按${useCur ? '当前订单 D508–D511' : '草稿订单 D308–D311'}设定。PV 需要时间才能达到 SV。`);
+});
+
+/* ================= BẢNG THEO DÕI ================= */
+const STEPS = [['M0', 'G0 đầu'], ['M10', 'chờ tạo đơn'], ['M11', 'nhập đơn'], ['M12', 'chờ xác nhận'],
+  ['M30', 'lưu lịch sử'], ['M31', 'giám sát'], ['M32', 'kết thúc']];
+const FLAGS = [['M135', 'máy có điện', 'ok'], ['M109', 'khớp đơn', 'ok'], ['M140', 'SV', 'ok'], ['M141', 'tốc độ', 'ok'], ['M142', 'áp suất', 'ok'],
+  ['M143', 'PV lên SV', 'ok'], ['M162', 'đã ghi ngoài phạm vi', ''], ['M120', 'mất TK1', 'bad'], ['M121', 'mất TK2', 'bad'], ['M122', 'mất NZ100', 'bad'], ['M123', 'lỗi áp', 'bad'],
+  ['M124', 'mất kết nối', 'bad'], ['M130', 'máy chạy', 'ok'], ['M137', 'TC SV1', ''], ['M138', 'TC SV2', ''], ['M139', 'TC tốc độ', ''], ['M210', 'module analog sẵn sàng', 'ok'], ['M180', 'đang lưu đơn', ''], ['M520', 'KT SV', ''], ['M521', 'KT PV', ''], ['M522', 'KT tốc độ', ''], ['M523', 'KT áp', '']];
+const REGS = [['D200', 'bước đọc bus'], ['D400', 'PV TK trên'], ['D403', 'SV TK trên'], ['D404', 'PV TK dưới'], ['D407', 'SV TK dưới'], ['D436', 'tần số thô ×0,1'],
+  ['D408', 'tốc độ 0–2000'], ['D409', 'TT biến tần'], ['D410', 'áp thô CR#6'], ['D411', 'áp psi'], ['D420', 'lỗi TK1'], ['D421', 'lỗi TK2'], ['D422', 'lỗi NZ100'],
+  ['D444', 'SV1 − PV1'], ['D445', 'SV2 − PV2'], ['D516', 'trạng thái đơn'], ['D517', 'STT đơn'], ['D508', 'SV1 đơn'], ['D509', 'SV2 đơn'], ['D510', 'tốc độ đơn'],
+  ['D511', 'áp đơn'], ['D591', 'tổng LS'], ['D595', 'số đơn đã lưu'], ['D596', 'chọn CHẠY LẠI'], ['D597', 'đang so hàng']];
+function buildWatch() {
+  $('steps').innerHTML = STEPS.map(s => `<span class="chip" data-b="${s[0]}">${s[0]} ${t(s[1])}</span>`).join('');
+  $('flags').innerHTML = FLAGS.map(s => `<span class="chip ${s[2]}" data-b="${s[0]}">${s[0]} ${t(s[1])}</span>`).join('');
+  $('regs').innerHTML = REGS.map(r => `<div class="reg"><span>${r[0]} ${t(r[1])}</span><span class="mono" data-r="${r[0]}"></span></div>`).join('');
+}
+const p2 = n => String(n).padStart(2, '0');
+function renderHist() {
+  let h = '<tr>' + ['Hàng', 'Thời gian', 'Sự kiện', 'Mã đơn', 'STT', 'Cũ', 'Mới', 'ID', 'Tốc độ', 'psi', 'PV1', 'PV2'].map(s => `<th>${t(s)}</th>`).join('') + '</tr>';
+  let any = false;
+  for (let r = 0; r < 19; r++) {
+    const b = 2000 + 24 * r, ev = D[b]; if (!ev) continue; any = true;
+    h += `<tr><td class="mono">${r}</td><td class="mono">${p2(D[b + 4])}/${p2(D[b + 3])}/${p2(D[b + 2])} ${p2(D[b + 5])}:${p2(D[b + 6])}:${p2(D[b + 7])}</td><td>${ev} · ${evn(ev) || '?'}</td>
+      <td class="mono">${ascii(b + 14)}</td><td class="mono">${D[b + 1]}</td><td class="mono">${D[b + 8]}</td><td class="mono">${D[b + 9]}</td><td class="mono">${dw(b + 22)}</td>
+      <td class="mono">${D[b + 10]}</td><td class="mono">${D[b + 11]}</td><td class="mono">${D[b + 12]}</td><td class="mono">${D[b + 13]}</td></tr>`;
+  }
+  $('hist').innerHTML = any ? h : h + `<tr><td colspan="12" class="small">${t('Chưa có bản ghi.')}</td></tr>`;
+}
+function renderLog() {
+  $('mblog').innerHTML = COM3.log.slice(0, 40).map(l => `<div class="${l.cls}">${l.t} ${l.dir} ${l.h} <span style="opacity:.75">${l.note}</span></div>`).join('') || `<div class="small">${t('Chưa có lưu lượng.')}</div>`;
+}
+$('srcview').textContent = SRC;
+function renderProg() {
+  $('proginfo').innerHTML = plc.err ? `<span class="bad-txt">${L2('Lỗi nạp chương trình', '程序加载错误')}: ${plc.err}</span>`
+    : L2(`Đã nạp ${PROG.main.length} lệnh chương trình chính + ${PROG.sub.length} lệnh chương trình con P10 từ <span class="mono">PLC/CHUONG_TRINH_PLC.md</span> mục 4 (bản sửa 05/12/2026 09:05). Thứ tự network theo tài liệu; ISPSoft đặt 47a, 47b trước G0 và dùng khối hàm <span class="mono">GHI_LS</span> thay P10, tài liệu ghi là cùng kết quả.`,
+      `已从 <span class="mono">PLC/CHUONG_TRINH_PLC.md</span> 第 4 节加载主程序 ${PROG.main.length} 条指令 + 子程序 P10 ${PROG.sub.length} 条指令（版本 05/12/2026 09:05）。网络顺序按文档；ISPSoft 将 47a、47b 放在 G0 之前，并用功能块 <span class="mono">GHI_LS</span> 代替 P10，文档注明结果相同。`);
+}
+function applyLang() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'vi';
+  document.title = t('Mô phỏng HMI–PLC NHG');
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode, p = n.parentElement;
+    if (!p || p.closest('script,style,pre,#hdrnote,#warn,#hist,#mblog,#steps,#flags,#regs,#proginfo,[data-dyn],[data-show],[data-msg],[data-ascii]')) continue;
+    if (!ORIG.has(n)) ORIG.set(n, n.nodeValue);
+    const vi = ORIG.get(n), s = vi.trim(); if (!s) continue;
+    const z = LANG === 'zh' ? (p.dataset.zh && p.childNodes.length === 1 ? p.dataset.zh : (ZH[s] ?? zhRule(s))) : undefined;
+    n.nodeValue = z !== undefined ? vi.replace(s, z) : vi;
+  }
+  ['hdrnote', 'warn'].forEach(id => { const el = $(id); if (!(id in HTML_VI)) HTML_VI[id] = el.innerHTML; el.innerHTML = LANG === 'zh' ? HTML_ZH[id] : HTML_VI[id]; });
+  buildWatch(); renderProg(); goScreen(screen);
+  $('pwr').textContent = t(plc.power ? 'Cắt điện PLC' : 'Cấp điện PLC');
+  if (!mach.msg) $('machmsg').textContent = t('Theo máy thật: bấm START thì TK4M, biến tần mới có điện và máy chạy luôn; STOP cắt điện cả hai.');
+  $('matchmsg').textContent = t('Đặt SV hai TK4M, tần số NZ100 và áp suất theo đơn đang có.');
+  if (!modal.hidden && entryEl) document.getElementById('mname').textContent = t(entryEl.dataset.name);
+  $('lang').value = LANG;
+}
+$('lang').addEventListener('change', e => {
+  LANG = e.target.value === 'zh' ? 'zh' : 'vi';
+  try { localStorage.setItem('nhg-sim-lang', LANG); } catch (err) {}
+  applyLang(); ui();
+});
+
+function ui() {
+  hmiUpdate();
+  document.querySelectorAll('.chip[data-b]').forEach(c => c.classList.toggle('on', !!bit(c.dataset.b)));
+  document.querySelectorAll('[data-r]').forEach(c => c.textContent = D[reg(c.dataset.r)]);
+  TK.forEach(t => { $(t.key + '-pv').textContent = String(t.shown).padStart(3, ' '); $(t.key + '-sv').textContent = t.sv; $(t.key + '-out').classList.toggle('on', t.shown < t.sv); });
+  $('nz-f').textContent = NZ.f.toFixed(1); $('nz-spd').textContent = Math.round(NZ.f * 40); $('nz-run').classList.toggle('on', NZ.run); $('nz-run').classList.toggle('g', NZ.run); $('nz-stop').classList.toggle('on', !NZ.run);
+  const ma = sensor_mA(); $('ps-bar').textContent = PS.broken ? '----' : PS.shown.toFixed(2); $('ps-psi').textContent = PS.broken ? '----' : (PS.shown * 14.5038).toFixed(1); $('ps-ma').textContent = ma.toFixed(2) + ' mA';
+  $('ps-raw').textContent = Math.round((ma - 4) / 16 * 4000);
+  $('lpwr').classList.toggle('on', plc.power); $('ly2').classList.toggle('on', !!Y[2]);
+  $('lrun').classList.toggle('on', NZ.run);
+  if (mach.msg) $('machmsg').textContent = t(mach.msg);
+  $('scaninfo').textContent = plc.power ? `PLC RUN · ${plc.scans} ${L2('vòng quét', '次扫描')}` : L2('PLC mất điện', 'PLC 断电');
+  renderHist(); renderLog();
+}
+setInterval(ui, 120);
+powerOn(true);
+goScreen(1); prevScreen = [];
+applyLang();
+ui();
+</script>
